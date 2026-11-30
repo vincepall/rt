@@ -1143,7 +1143,7 @@
       [/\b((?:balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bauto|bal\s*touw|baltouw)\s*)?(?:ceram|seram|keram|ceran)\s*35\s*p(?:\s*\(?rond\s*straler\)?)?\b(?!\s*\(rondstraler,\s*4\s*mm\))/gi, "Balteau Ceram35P (rondstraler, 4 mm)"],
       [/\b((?:balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bauto|bal\s*touw|baltouw)\s*(?:rond\s*straler|panoramisch)|rond\s*straler|rondstralen)\b/gi, "Balteau Rondstraler (5 mm)"],
       [/\b((?:balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bauto|bal\s*touw|baltouw)\s*(?:ceram(?!\s*35\s*p)|seram(?!\s*35\s*p)|keram(?!\s*35\s*p)|ceran(?!\s*35\s*p)|directional)|(?:ceram|seram|keram|ceran)\s*300)\b/gi, "Balteau Ceram (2.5 mm)"],
-      [/\b(balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bal\s*touw|baltouw|bauto)\b(?!\s*\(|\s*rond\s*straler|\s*ceram|\s*seram)/gi, "Balteau (2.5 mm)"],
+      [/\b(balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltoer|baltoor|balteur|baltho|baltau|bal\s*touw|baltouw|bauto)(?:\s*buis|buis)?\b(?!\s*\(|\s*rond\s*straler|\s*ceram|\s*seram)/gi, "Balteau (2.5 mm)"],
       // Begrippen
       [/\b(straling\s*tijd|stralings\s*tijd|belichting\s*tijd|belichtings\s*tijd|betalingstijd|vertalingstijd|herhalingstijd|belastingstijd|bestralingstijd|belichtingstijd|schiettijd|schiet\s*tijd|schietteid)\b/gi, "stralingstijd"],
       [/\b(bron\s*verval|vervaltijd|verval\s*tijd)\b/gi, "bronverval"],
@@ -1319,9 +1319,9 @@
     });
 
     t = t.replace(
-      /\b(\d+(?:\.\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
+      /\b(\d+(?:[.,]\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
       (m, maatStr) => {
-        const mm = DUIMSE_MATEN[maatStr];
+        const mm = DUIMSE_MATEN[maatStr.replace(",", ".")];
         return mm !== undefined ? `diameter ${mm}` : m;
       },
     );

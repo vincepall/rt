@@ -375,6 +375,109 @@
       .rt-ai-response-box div.rt-ai-result {
         margin-top: 8px;
       }
+      .rt-iqi-cards-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 10px 0 6px 0;
+      }
+      .rt-iqi-card {
+        position: relative;
+        flex: 1 1 230px;
+        max-width: 300px;
+        height: 148px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 9px 11px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .rt-iqi-card.en-set {
+        background: linear-gradient(135deg, rgba(16, 72, 152, 0.45), rgba(10, 36, 92, 0.65));
+        border-color: rgba(56, 139, 253, 0.35);
+      }
+      .rt-iqi-card.asme-set {
+        background: linear-gradient(135deg, rgba(180, 92, 12, 0.45), rgba(112, 46, 6, 0.65));
+        border-color: rgba(235, 134, 24, 0.35);
+      }
+      .rt-iqi-lead-label {
+        font-weight: 800;
+        font-size: 0.95rem;
+        color: #e5e7eb;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 5px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        letter-spacing: 0.5px;
+        user-select: none;
+      }
+      .rt-iqi-pos-badge {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #F5DF4D;
+        background: rgba(245, 223, 77, 0.14);
+        border: 1px solid rgba(245, 223, 77, 0.4);
+        border-radius: 999px;
+        padding: 1px 7px;
+        letter-spacing: 0;
+      }
+      .rt-iqi-wires-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: stretch;
+        flex-grow: 1;
+        min-height: 0;
+        padding: 2px 0;
+        box-sizing: border-box;
+      }
+      .rt-iqi-wire-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        flex: 1;
+        min-width: 0;
+      }
+      .rt-iqi-wire-line {
+        background-color: rgba(255, 255, 255, 0.28);
+        flex-grow: 1;
+        border-radius: 3px;
+        margin: 0 auto;
+        box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+      }
+      .rt-iqi-wire-diameter {
+        font-size: 0.64rem;
+        color: #94a3b8;
+        margin-bottom: 4px;
+        line-height: 1;
+      }
+      .rt-iqi-wire-label {
+        font-size: 0.72rem;
+        color: #cbd5e1;
+        margin-top: 4px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .rt-iqi-wire-wrapper.highlighted .rt-iqi-wire-line {
+        background-color: #F5DF4D !important;
+        box-shadow: 0 0 8px #F5DF4D, 0 0 14px rgba(245, 223, 77, 0.75);
+        transform: scaleX(1.25);
+      }
+      .rt-iqi-wire-wrapper.highlighted .rt-iqi-wire-label {
+        color: #F5DF4D !important;
+        font-size: 0.78rem;
+      }
+      .rt-iqi-wire-wrapper.highlighted .rt-iqi-wire-diameter {
+        color: #ffffff !important;
+        font-weight: 700;
+      }
       .rt-ai-timer-row {
         display: flex;
         flex-wrap: wrap;

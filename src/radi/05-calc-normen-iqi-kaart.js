@@ -2374,13 +2374,121 @@
 
     const bronMelding = bron !== "X-ray" ? ` met ${bronLabel}` : "";
     const ttsDraad = params.materiaalNaam && bkiInfo ? `Vereist draadje: ${wire}, op houder ${geefBkiSetsVoorDraad(wireNum, bkiInfo.isoGroup)}` : `Vereist draadje: ${wire}`;
+    const bkiVisHtml = genereerBkiVisualisatieHtml(wire, proc, bkiInfo ? bkiInfo.isoGroup : "FE");
     return `<div class="rt-ai-calc">` +
            `• Opstelling: <strong>${tech}</strong> volgens <strong>${proc}</strong>${bronMelding} (${bkiPos})<br>` +
            `• Doorstraalde dikte: <strong>${doorstraaldeDikte.toFixed(1)} mm</strong>` +
            `<div class="rt-ai-result">Vereist draadje: <strong>${wire}</strong></div>` +
-           `${asmeOverdikteInfo}${verminderingTekst}${altGammaInfo}${bkiExtra}${asmeOverdiktePrompt}` +
+           `${bkiVisHtml}${asmeOverdikteInfo}${verminderingTekst}${altGammaInfo}${bkiExtra}${asmeOverdiktePrompt}` +
            `<span class="rt-tts-summary" style="display:none">${ttsDraad}</span>` +
            `<small style="opacity:0.85; display:block; margin-top:6px;">(Berekend volgens <a href="Draadjesv2.html" class="ai-link" target="_blank">Draadjesv2.html</a> conform EN ISO 17636-1 / ASME Sec V).</small></div>`;
+  }
+
+  // Visuele BKI-kaarten conform Draadjesv2.html (voor EN W1-W19 en ASME #1-#16)
+  function genereerBkiVisualisatieHtml(wire, proc, isoGroup = "FE") {
+    if (!wire || wire === "Onbekend") return "";
+    const grp = isoGroup || "FE";
+    const isAsme = proc === "ASME" || /\b(?:ASTM|ASME)\s*#?\d+/i.test(wire);
+
+    if (!isAsme) {
+      const m = wire.match(/W\s*(\d+)/i);
+      const wireNum = m ? parseInt(m[1], 10) : NaN;
+      if (isNaN(wireNum)) return "";
+      const enSpecs = {
+        19: { label: "W19", dia: "0.05", size: 1.0 },
+        18: { label: "W18", dia: "0.063", size: 1.3 },
+        17: { label: "W17", dia: "0.08", size: 1.6 },
+        16: { label: "W16", dia: "0.10", size: 2.0 },
+        15: { label: "W15", dia: "0.125", size: 2.5 },
+        14: { label: "W14", dia: "0.16", size: 3.0 },
+        13: { label: "W13", dia: "0.20", size: 3.6 },
+        12: { label: "W12", dia: "0.25", size: 4.4 },
+        11: { label: "W11", dia: "0.32", size: 5.2 },
+        10: { label: "W10", dia: "0.40", size: 6.0 },
+        9:  { label: "W9",  dia: "0.50", size: 6.8 },
+        8:  { label: "W8",  dia: "0.63", size: 7.6 },
+        7:  { label: "W7",  dia: "0.80", size: 8.4 },
+        6:  { label: "W6",  dia: "1.00", size: 9.2 },
+        5:  { label: "W5",  dia: "1.25", size: 10.0 },
+        4:  { label: "W4",  dia: "1.60", size: 10.8 },
+        3:  { label: "W3",  dia: "2.00", size: 11.6 },
+        2:  { label: "W2",  dia: "2.50", size: 12.4 },
+        1:  { label: "W1",  dia: "3.20", size: 13.2 }
+      };
+      if (!enSpecs[wireNum]) return "";
+      const sets = [];
+      if (wireNum >= 13 && wireNum <= 19) sets.push({ label: `13 ${grp} EN`, wires: [13, 14, 15, 16, 17, 18, 19] });
+      if (wireNum >= 10 && wireNum <= 16) sets.push({ label: `10 ${grp} EN`, wires: [10, 11, 12, 13, 14, 15, 16] });
+      if (wireNum >= 6 && wireNum <= 12) sets.push({ label: `6 ${grp} EN`, wires: [6, 7, 8, 9, 10, 11, 12] });
+      if (wireNum >= 1 && wireNum <= 7) sets.push({ label: `1 ${grp} EN`, wires: [1, 2, 3, 4, 5, 6, 7] });
+      if (sets.length === 0) return "";
+
+      const cardsHtml = sets.map((set) => {
+        const posIdx = set.wires.indexOf(wireNum) + 1;
+        const wiresHtml = set.wires.map((w) => {
+          const sp = enSpecs[w];
+          const hl = w === wireNum ? " highlighted" : "";
+          return `<div class="rt-iqi-wire-wrapper${hl}" title="${sp.label} (${sp.dia} mm)">` +
+                 `<span class="rt-iqi-wire-diameter">${sp.dia}</span>` +
+                 `<div class="rt-iqi-wire-line" style="width:${sp.size}px;"></div>` +
+                 `<span class="rt-iqi-wire-label">${sp.label}</span>` +
+                 `</div>`;
+        }).join("");
+        return `<div class="rt-iqi-card en-set">` +
+               `<div class="rt-iqi-lead-label">${set.label}<span class="rt-iqi-pos-badge">${posIdx}e draadje</span></div>` +
+               `<div class="rt-iqi-wires-container">${wiresHtml}</div>` +
+               `</div>`;
+      }).join("");
+
+      return `<div class="rt-iqi-cards-wrapper">${cardsHtml}</div>`;
+    }
+
+    const asmeMatch = wire.match(/(?:ASTM|ASME)\s*#?(\d+)/i);
+    const asmeNum = asmeMatch ? parseInt(asmeMatch[1], 10) : NaN;
+    if (isNaN(asmeNum)) return "";
+    const asmeSpecs = {
+      1:  { label: "1",  diaIn: "0.0032", diaMm: "0.08", size: 1.0 },
+      2:  { label: "2",  diaIn: "0.004",  diaMm: "0.10", size: 1.3 },
+      3:  { label: "3",  diaIn: "0.005",  diaMm: "0.13", size: 1.6 },
+      4:  { label: "4",  diaIn: "0.0063", diaMm: "0.16", size: 2.0 },
+      5:  { label: "5",  diaIn: "0.008",  diaMm: "0.20", size: 2.5 },
+      6:  { label: "6",  diaIn: "0.010",  diaMm: "0.25", size: 3.2 },
+      7:  { label: "7",  diaIn: "0.013",  diaMm: "0.32", size: 4.0 },
+      8:  { label: "8",  diaIn: "0.016",  diaMm: "0.40", size: 4.8 },
+      9:  { label: "9",  diaIn: "0.020",  diaMm: "0.51", size: 5.6 },
+      10: { label: "10", diaIn: "0.025",  diaMm: "0.64", size: 6.4 },
+      11: { label: "11", diaIn: "0.032",  diaMm: "0.81", size: 7.2 },
+      12: { label: "12", diaIn: "0.040",  diaMm: "1.02", size: 8.0 },
+      13: { label: "13", diaIn: "0.050",  diaMm: "1.27", size: 8.8 },
+      14: { label: "14", diaIn: "0.063",  diaMm: "1.60", size: 9.6 },
+      15: { label: "15", diaIn: "0.080",  diaMm: "2.03", size: 10.4 },
+      16: { label: "16", diaIn: "0.100",  diaMm: "2.54", size: 11.2 }
+    };
+    if (!asmeSpecs[asmeNum]) return "";
+    const sets = [];
+    if (asmeNum >= 1 && asmeNum <= 6) sets.push({ label: "Set 1A", wires: [1, 2, 3, 4, 5, 6] });
+    if (asmeNum >= 6 && asmeNum <= 11) sets.push({ label: "Set 1B", wires: [6, 7, 8, 9, 10, 11] });
+    if (asmeNum >= 11 && asmeNum <= 16) sets.push({ label: "Set 1C", wires: [11, 12, 13, 14, 15, 16] });
+    if (sets.length === 0) return "";
+
+    const cardsHtml = sets.map((set) => {
+      const posIdx = set.wires.indexOf(asmeNum) + 1;
+      const wiresHtml = set.wires.map((w) => {
+        const sp = asmeSpecs[w];
+        const hl = w === asmeNum ? " highlighted" : "";
+        return `<div class="rt-iqi-wire-wrapper${hl}" title="Draad #${sp.label} (${sp.diaMm} mm / ${sp.diaIn}&quot;)">` +
+               `<span class="rt-iqi-wire-diameter">${sp.diaMm}</span>` +
+               `<div class="rt-iqi-wire-line" style="width:${sp.size}px;"></div>` +
+               `<span class="rt-iqi-wire-label">#${sp.label}</span>` +
+               `</div>`;
+      }).join("");
+      return `<div class="rt-iqi-card asme-set">` +
+             `<div class="rt-iqi-lead-label">${set.label}<span class="rt-iqi-pos-badge">${posIdx}e draadje</span></div>` +
+             `<div class="rt-iqi-wires-container">${wiresHtml}</div>` +
+             `</div>`;
+    }).join("");
+
+    return `<div class="rt-iqi-cards-wrapper">${cardsHtml}</div>`;
   }
 
   // 15. Pipe Schedule Wanddiktes (ASME B36.10M / ASME B36.19M)

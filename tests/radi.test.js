@@ -1007,6 +1007,43 @@ function laadRtAssistant() {
       /Nee, Se-75 is niet toegestaan/i.test(tSeNee) && /4 mm/.test(tSeNee),
       tSeNee
     );
+
+    // Praktijk spraaktest: "2,5 duimer" (met komma) + "baltoerbuis" (Balteau 2.5 mm)
+    RT.resetGespreksGeheugen();
+    const r25Bal = await RT.verwerkUniverseleVraag("Wat is de minimale Focus op een 2,5 duimer als ik een baltoerbuis gebruik volgens klasse B");
+    const t25Bal = stripTags(r25Bal && r25Bal.text);
+    assert(
+      "Spraak: '2,5 duimer' (76.1 mm, niet 5 duimer) + 'baltoerbuis' (Balteau 2.5 mm) berekent direct min FFD Klasse B",
+      RT.actiefGespreksGeheugen.diameter === 76.1 &&
+        RT.actiefGespreksGeheugen.brongrootte === 2.5 &&
+        /76\.1/.test(t25Bal) &&
+        !/141\.3/.test(t25Bal) &&
+        /mm/.test(t25Bal),
+      t25Bal + " | De=" + RT.actiefGespreksGeheugen.diameter + " d=" + RT.actiefGespreksGeheugen.brongrootte
+    );
+
+    // Visuele BKI-kaarten bij draadjes-vraag (EN & ASME)
+    RT.resetGespreksGeheugen();
+    const rBkiEn = await RT.verwerkUniverseleVraag("welk draadje moet ik zien bij een 6 duimer 6 dik volgens klasse B?");
+    assert(
+      "Draadjes-vraag EN: toont visuele BKI-kaarten (13 FE EN & 10 FE EN) met gehighlight draadje en positienummer",
+      /rt-iqi-cards-wrapper/.test(rBkiEn.text) &&
+        /13 FE EN/.test(rBkiEn.text) &&
+        /10 FE EN/.test(rBkiEn.text) &&
+        /rt-iqi-wire-wrapper highlighted/.test(rBkiEn.text) &&
+        /e draadje/.test(rBkiEn.text),
+      rBkiEn.text.slice(0, 300)
+    );
+    RT.resetGespreksGeheugen();
+    const rBkiAsme = await RT.verwerkUniverseleVraag("welk draadje moet ik zien bij 10 mm wanddikte volgens ASME?");
+    assert(
+      "Draadjes-vraag ASME: toont visuele ASME BKI-kaart(en) (Set 1B) met gehighlight draadje en positienummer",
+      /rt-iqi-cards-wrapper/.test(rBkiAsme.text) &&
+        /asme-set/.test(rBkiAsme.text) &&
+        /Set 1B/.test(rBkiAsme.text) &&
+        /rt-iqi-wire-wrapper highlighted/.test(rBkiAsme.text),
+      rBkiAsme.text.slice(0, 300)
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows

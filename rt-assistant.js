@@ -1832,7 +1832,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
       [/\b((?:balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bauto|bal\s*touw|baltouw)\s*)?(?:ceram|seram|keram|ceran)\s*35\s*p(?:\s*\(?rond\s*straler\)?)?\b(?!\s*\(rondstraler,\s*4\s*mm\))/gi, "Balteau Ceram35P (rondstraler, 4 mm)"],
       [/\b((?:balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bauto|bal\s*touw|baltouw)\s*(?:rond\s*straler|panoramisch)|rond\s*straler|rondstralen)\b/gi, "Balteau Rondstraler (5 mm)"],
       [/\b((?:balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bauto|bal\s*touw|baltouw)\s*(?:ceram(?!\s*35\s*p)|seram(?!\s*35\s*p)|keram(?!\s*35\s*p)|ceran(?!\s*35\s*p)|directional)|(?:ceram|seram|keram|ceran)\s*300)\b/gi, "Balteau Ceram (2.5 mm)"],
-      [/\b(balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltho|baltau|bal\s*touw|baltouw|bauto)\b(?!\s*\(|\s*rond\s*straler|\s*ceram|\s*seram)/gi, "Balteau (2.5 mm)"],
+      [/\b(balteau|balto|baltoo|ball\s*toe|bal\s*toe|ball?\s*to|baltoe|baltoer|baltoor|balteur|baltho|baltau|bal\s*touw|baltouw|bauto)(?:\s*buis|buis)?\b(?!\s*\(|\s*rond\s*straler|\s*ceram|\s*seram)/gi, "Balteau (2.5 mm)"],
       // Begrippen
       [/\b(straling\s*tijd|stralings\s*tijd|belichting\s*tijd|belichtings\s*tijd|betalingstijd|vertalingstijd|herhalingstijd|belastingstijd|bestralingstijd|belichtingstijd|schiettijd|schiet\s*tijd|schietteid)\b/gi, "stralingstijd"],
       [/\b(bron\s*verval|vervaltijd|verval\s*tijd)\b/gi, "bronverval"],
@@ -2008,9 +2008,9 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     });
 
     t = t.replace(
-      /\b(\d+(?:\.\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
+      /\b(\d+(?:[.,]\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
       (m, maatStr) => {
-        const mm = DUIMSE_MATEN[maatStr];
+        const mm = DUIMSE_MATEN[maatStr.replace(",", ".")];
         return mm !== undefined ? `diameter ${mm}` : m;
       },
     );
@@ -7135,7 +7135,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 05-calc-normen-iqi-kaart.js (2947 regels)
+  // MODULE: 05-calc-normen-iqi-kaart.js (3055 regels)
   // ==========================================================================
   // 9. Focus & Filmtype Calculator / Kwadratenwet (focusverandering.html)
   function convertFilmTime(seconds, fromFilm, toFilm) {
@@ -9513,13 +9513,121 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
 
     const bronMelding = bron !== "X-ray" ? ` met ${bronLabel}` : "";
     const ttsDraad = params.materiaalNaam && bkiInfo ? `Vereist draadje: ${wire}, op houder ${geefBkiSetsVoorDraad(wireNum, bkiInfo.isoGroup)}` : `Vereist draadje: ${wire}`;
+    const bkiVisHtml = genereerBkiVisualisatieHtml(wire, proc, bkiInfo ? bkiInfo.isoGroup : "FE");
     return `<div class="rt-ai-calc">` +
            `• Opstelling: <strong>${tech}</strong> volgens <strong>${proc}</strong>${bronMelding} (${bkiPos})<br>` +
            `• Doorstraalde dikte: <strong>${doorstraaldeDikte.toFixed(1)} mm</strong>` +
            `<div class="rt-ai-result">Vereist draadje: <strong>${wire}</strong></div>` +
-           `${asmeOverdikteInfo}${verminderingTekst}${altGammaInfo}${bkiExtra}${asmeOverdiktePrompt}` +
+           `${bkiVisHtml}${asmeOverdikteInfo}${verminderingTekst}${altGammaInfo}${bkiExtra}${asmeOverdiktePrompt}` +
            `<span class="rt-tts-summary" style="display:none">${ttsDraad}</span>` +
            `<small style="opacity:0.85; display:block; margin-top:6px;">(Berekend volgens <a href="Draadjesv2.html" class="ai-link" target="_blank">Draadjesv2.html</a> conform EN ISO 17636-1 / ASME Sec V).</small></div>`;
+  }
+
+  // Visuele BKI-kaarten conform Draadjesv2.html (voor EN W1-W19 en ASME #1-#16)
+  function genereerBkiVisualisatieHtml(wire, proc, isoGroup = "FE") {
+    if (!wire || wire === "Onbekend") return "";
+    const grp = isoGroup || "FE";
+    const isAsme = proc === "ASME" || /\b(?:ASTM|ASME)\s*#?\d+/i.test(wire);
+
+    if (!isAsme) {
+      const m = wire.match(/W\s*(\d+)/i);
+      const wireNum = m ? parseInt(m[1], 10) : NaN;
+      if (isNaN(wireNum)) return "";
+      const enSpecs = {
+        19: { label: "W19", dia: "0.05", size: 1.0 },
+        18: { label: "W18", dia: "0.063", size: 1.3 },
+        17: { label: "W17", dia: "0.08", size: 1.6 },
+        16: { label: "W16", dia: "0.10", size: 2.0 },
+        15: { label: "W15", dia: "0.125", size: 2.5 },
+        14: { label: "W14", dia: "0.16", size: 3.0 },
+        13: { label: "W13", dia: "0.20", size: 3.6 },
+        12: { label: "W12", dia: "0.25", size: 4.4 },
+        11: { label: "W11", dia: "0.32", size: 5.2 },
+        10: { label: "W10", dia: "0.40", size: 6.0 },
+        9:  { label: "W9",  dia: "0.50", size: 6.8 },
+        8:  { label: "W8",  dia: "0.63", size: 7.6 },
+        7:  { label: "W7",  dia: "0.80", size: 8.4 },
+        6:  { label: "W6",  dia: "1.00", size: 9.2 },
+        5:  { label: "W5",  dia: "1.25", size: 10.0 },
+        4:  { label: "W4",  dia: "1.60", size: 10.8 },
+        3:  { label: "W3",  dia: "2.00", size: 11.6 },
+        2:  { label: "W2",  dia: "2.50", size: 12.4 },
+        1:  { label: "W1",  dia: "3.20", size: 13.2 }
+      };
+      if (!enSpecs[wireNum]) return "";
+      const sets = [];
+      if (wireNum >= 13 && wireNum <= 19) sets.push({ label: `13 ${grp} EN`, wires: [13, 14, 15, 16, 17, 18, 19] });
+      if (wireNum >= 10 && wireNum <= 16) sets.push({ label: `10 ${grp} EN`, wires: [10, 11, 12, 13, 14, 15, 16] });
+      if (wireNum >= 6 && wireNum <= 12) sets.push({ label: `6 ${grp} EN`, wires: [6, 7, 8, 9, 10, 11, 12] });
+      if (wireNum >= 1 && wireNum <= 7) sets.push({ label: `1 ${grp} EN`, wires: [1, 2, 3, 4, 5, 6, 7] });
+      if (sets.length === 0) return "";
+
+      const cardsHtml = sets.map((set) => {
+        const posIdx = set.wires.indexOf(wireNum) + 1;
+        const wiresHtml = set.wires.map((w) => {
+          const sp = enSpecs[w];
+          const hl = w === wireNum ? " highlighted" : "";
+          return `<div class="rt-iqi-wire-wrapper${hl}" title="${sp.label} (${sp.dia} mm)">` +
+                 `<span class="rt-iqi-wire-diameter">${sp.dia}</span>` +
+                 `<div class="rt-iqi-wire-line" style="width:${sp.size}px;"></div>` +
+                 `<span class="rt-iqi-wire-label">${sp.label}</span>` +
+                 `</div>`;
+        }).join("");
+        return `<div class="rt-iqi-card en-set">` +
+               `<div class="rt-iqi-lead-label">${set.label}<span class="rt-iqi-pos-badge">${posIdx}e draadje</span></div>` +
+               `<div class="rt-iqi-wires-container">${wiresHtml}</div>` +
+               `</div>`;
+      }).join("");
+
+      return `<div class="rt-iqi-cards-wrapper">${cardsHtml}</div>`;
+    }
+
+    const asmeMatch = wire.match(/(?:ASTM|ASME)\s*#?(\d+)/i);
+    const asmeNum = asmeMatch ? parseInt(asmeMatch[1], 10) : NaN;
+    if (isNaN(asmeNum)) return "";
+    const asmeSpecs = {
+      1:  { label: "1",  diaIn: "0.0032", diaMm: "0.08", size: 1.0 },
+      2:  { label: "2",  diaIn: "0.004",  diaMm: "0.10", size: 1.3 },
+      3:  { label: "3",  diaIn: "0.005",  diaMm: "0.13", size: 1.6 },
+      4:  { label: "4",  diaIn: "0.0063", diaMm: "0.16", size: 2.0 },
+      5:  { label: "5",  diaIn: "0.008",  diaMm: "0.20", size: 2.5 },
+      6:  { label: "6",  diaIn: "0.010",  diaMm: "0.25", size: 3.2 },
+      7:  { label: "7",  diaIn: "0.013",  diaMm: "0.32", size: 4.0 },
+      8:  { label: "8",  diaIn: "0.016",  diaMm: "0.40", size: 4.8 },
+      9:  { label: "9",  diaIn: "0.020",  diaMm: "0.51", size: 5.6 },
+      10: { label: "10", diaIn: "0.025",  diaMm: "0.64", size: 6.4 },
+      11: { label: "11", diaIn: "0.032",  diaMm: "0.81", size: 7.2 },
+      12: { label: "12", diaIn: "0.040",  diaMm: "1.02", size: 8.0 },
+      13: { label: "13", diaIn: "0.050",  diaMm: "1.27", size: 8.8 },
+      14: { label: "14", diaIn: "0.063",  diaMm: "1.60", size: 9.6 },
+      15: { label: "15", diaIn: "0.080",  diaMm: "2.03", size: 10.4 },
+      16: { label: "16", diaIn: "0.100",  diaMm: "2.54", size: 11.2 }
+    };
+    if (!asmeSpecs[asmeNum]) return "";
+    const sets = [];
+    if (asmeNum >= 1 && asmeNum <= 6) sets.push({ label: "Set 1A", wires: [1, 2, 3, 4, 5, 6] });
+    if (asmeNum >= 6 && asmeNum <= 11) sets.push({ label: "Set 1B", wires: [6, 7, 8, 9, 10, 11] });
+    if (asmeNum >= 11 && asmeNum <= 16) sets.push({ label: "Set 1C", wires: [11, 12, 13, 14, 15, 16] });
+    if (sets.length === 0) return "";
+
+    const cardsHtml = sets.map((set) => {
+      const posIdx = set.wires.indexOf(asmeNum) + 1;
+      const wiresHtml = set.wires.map((w) => {
+        const sp = asmeSpecs[w];
+        const hl = w === asmeNum ? " highlighted" : "";
+        return `<div class="rt-iqi-wire-wrapper${hl}" title="Draad #${sp.label} (${sp.diaMm} mm / ${sp.diaIn}&quot;)">` +
+               `<span class="rt-iqi-wire-diameter">${sp.diaMm}</span>` +
+               `<div class="rt-iqi-wire-line" style="width:${sp.size}px;"></div>` +
+               `<span class="rt-iqi-wire-label">#${sp.label}</span>` +
+               `</div>`;
+      }).join("");
+      return `<div class="rt-iqi-card asme-set">` +
+             `<div class="rt-iqi-lead-label">${set.label}<span class="rt-iqi-pos-badge">${posIdx}e draadje</span></div>` +
+             `<div class="rt-iqi-wires-container">${wiresHtml}</div>` +
+             `</div>`;
+    }).join("");
+
+    return `<div class="rt-iqi-cards-wrapper">${cardsHtml}</div>`;
   }
 
   // 15. Pipe Schedule Wanddiktes (ASME B36.10M / ASME B36.19M)
@@ -12551,7 +12659,7 @@ ${stralingstijdPlat}========================================`;
   }
 
   // ==========================================================================
-  // MODULE: 07-ui-modal-styles.js (1641 regels)
+  // MODULE: 07-ui-modal-styles.js (1744 regels)
   // ==========================================================================
   // --- UI Controller (Universeel op elke pagina) ---
   let assistantModal = null;
@@ -12929,6 +13037,109 @@ ${stralingstijdPlat}========================================`;
       }
       .rt-ai-response-box div.rt-ai-result {
         margin-top: 8px;
+      }
+      .rt-iqi-cards-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 10px 0 6px 0;
+      }
+      .rt-iqi-card {
+        position: relative;
+        flex: 1 1 230px;
+        max-width: 300px;
+        height: 148px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 9px 11px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .rt-iqi-card.en-set {
+        background: linear-gradient(135deg, rgba(16, 72, 152, 0.45), rgba(10, 36, 92, 0.65));
+        border-color: rgba(56, 139, 253, 0.35);
+      }
+      .rt-iqi-card.asme-set {
+        background: linear-gradient(135deg, rgba(180, 92, 12, 0.45), rgba(112, 46, 6, 0.65));
+        border-color: rgba(235, 134, 24, 0.35);
+      }
+      .rt-iqi-lead-label {
+        font-weight: 800;
+        font-size: 0.95rem;
+        color: #e5e7eb;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 5px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        letter-spacing: 0.5px;
+        user-select: none;
+      }
+      .rt-iqi-pos-badge {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #F5DF4D;
+        background: rgba(245, 223, 77, 0.14);
+        border: 1px solid rgba(245, 223, 77, 0.4);
+        border-radius: 999px;
+        padding: 1px 7px;
+        letter-spacing: 0;
+      }
+      .rt-iqi-wires-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: stretch;
+        flex-grow: 1;
+        min-height: 0;
+        padding: 2px 0;
+        box-sizing: border-box;
+      }
+      .rt-iqi-wire-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        flex: 1;
+        min-width: 0;
+      }
+      .rt-iqi-wire-line {
+        background-color: rgba(255, 255, 255, 0.28);
+        flex-grow: 1;
+        border-radius: 3px;
+        margin: 0 auto;
+        box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+      }
+      .rt-iqi-wire-diameter {
+        font-size: 0.64rem;
+        color: #94a3b8;
+        margin-bottom: 4px;
+        line-height: 1;
+      }
+      .rt-iqi-wire-label {
+        font-size: 0.72rem;
+        color: #cbd5e1;
+        margin-top: 4px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .rt-iqi-wire-wrapper.highlighted .rt-iqi-wire-line {
+        background-color: #F5DF4D !important;
+        box-shadow: 0 0 8px #F5DF4D, 0 0 14px rgba(245, 223, 77, 0.75);
+        transform: scaleX(1.25);
+      }
+      .rt-iqi-wire-wrapper.highlighted .rt-iqi-wire-label {
+        color: #F5DF4D !important;
+        font-size: 0.78rem;
+      }
+      .rt-iqi-wire-wrapper.highlighted .rt-iqi-wire-diameter {
+        color: #ffffff !important;
+        font-weight: 700;
       }
       .rt-ai-timer-row {
         display: flex;
