@@ -285,13 +285,21 @@
         min-height: 18px;
         touch-action: none !important;
       }
+      .rt-ai-response-wrap {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 10px;
+      }
       .rt-ai-response-box {
         position: relative;
         background: #1f222a;
         border: 1px solid rgba(255, 255, 255, 0.07);
         padding: 16px 18px;
         border-radius: 12px;
-        margin-bottom: 10px;
+        margin-bottom: 0;
         line-height: 1.6;
         font-size: 1rem;
         color: #e5e7eb;
@@ -302,6 +310,55 @@
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain !important;
         touch-action: pan-y !important;
+      }
+      .rt-ai-scroll-fade {
+        position: absolute;
+        left: 1px;
+        right: 1px;
+        bottom: 1px;
+        height: 30px;
+        border-radius: 0 0 11px 11px;
+        background: linear-gradient(to bottom, rgba(31, 34, 42, 0), rgba(31, 34, 42, 0.94));
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        z-index: 6;
+      }
+      .rt-ai-scroll-fade.visible {
+        opacity: 1;
+      }
+      .rt-ai-scroll-hint {
+        position: absolute;
+        right: 10px;
+        bottom: 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: rgba(20, 22, 28, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #cbd5e1;
+        font-size: 0.78rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(4px);
+        transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.15s ease, color 0.15s ease;
+        z-index: 7;
+        padding: 0;
+      }
+      .rt-ai-scroll-hint.visible {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+      .rt-ai-scroll-hint:hover,
+      .rt-ai-scroll-hint:active {
+        border-color: rgba(245, 223, 77, 0.55);
+        color: #F5DF4D;
       }
       .rt-ai-start-welcome {
         color: #ddd;
@@ -1099,8 +1156,11 @@
         .rt-ai-modal-overlay.rt-ai-kb-open .rt-ai-transcript {
           display: none !important;
         }
-        .rt-ai-modal-overlay.rt-ai-kb-open .rt-ai-response-box {
+        .rt-ai-modal-overlay.rt-ai-kb-open .rt-ai-response-wrap {
           margin-bottom: 6px !important;
+        }
+        .rt-ai-modal-overlay.rt-ai-kb-open .rt-ai-response-box {
+          margin-bottom: 0 !important;
           padding: 8px 10px !important;
         }
         .rt-ai-modal-overlay.rt-ai-kb-open .rt-ai-memory-bar {
@@ -1165,6 +1225,9 @@
           flex-shrink: 0 !important;
           touch-action: none !important;
         }
+        .rt-ai-response-wrap {
+          margin-bottom: 8px !important;
+        }
         .rt-ai-response-box {
           flex: 1 1 auto !important;
           min-height: 40px !important;
@@ -1176,11 +1239,14 @@
           padding: 12px 12px !important;
           font-size: 0.94rem !important;
           line-height: 1.58 !important;
-          margin-bottom: 8px !important;
+          margin-bottom: 0 !important;
           border-radius: 10px !important;
           background: #1f222a !important;
           border: 1px solid rgba(255, 255, 255, 0.07) !important;
           color: #e5e7eb !important;
+        }
+        .rt-ai-scroll-fade {
+          border-radius: 0 0 9px 9px !important;
         }
         .rt-ai-response-box strong,
         .rt-ai-response-box b {
@@ -1544,8 +1610,14 @@
         <div class="rt-ai-transcript" id="rt-ai-transcript">
           Houd 🎙️ ingedrukt om in te spreken (PTT), of typ je vraag...
         </div>
-        <div class="rt-ai-response-box" id="rt-ai-response">
-          ${genereerStartSchermHtml()}
+        <div class="rt-ai-response-wrap">
+          <div class="rt-ai-response-box" id="rt-ai-response">
+            ${genereerStartSchermHtml()}
+          </div>
+          <div class="rt-ai-scroll-fade" id="rt-ai-scroll-fade" aria-hidden="true"></div>
+          <button type="button" class="rt-ai-scroll-hint" id="rt-ai-scroll-hint" title="Scroll naar beneden" aria-label="Scroll naar beneden">
+            <i class="fas fa-chevron-down"></i>
+          </button>
         </div>
         <div id="rt-ai-memory-bar" class="rt-ai-memory-bar">
           ${geefGeheugenBadgesHtml()}
@@ -1705,6 +1777,41 @@
         if (e.cancelable) e.preventDefault();
       }
     }, { passive: false });
+
+    // Subtiele scroll-indicator (fade + pijltje rechtsonder) als er meer tekst onderaan staat
+    const respBoxEl = document.getElementById("rt-ai-response");
+    const scrollFadeEl = document.getElementById("rt-ai-scroll-fade");
+    const scrollHintEl = document.getElementById("rt-ai-scroll-hint");
+    if (respBoxEl && scrollFadeEl && scrollHintEl) {
+      const updateScrollHint = () => {
+        const remaining = respBoxEl.scrollHeight - respBoxEl.scrollTop - respBoxEl.clientHeight;
+        const canScrollDown = remaining > 14;
+        scrollFadeEl.classList.toggle("visible", canScrollDown);
+        scrollHintEl.classList.toggle("visible", canScrollDown);
+      };
+      respBoxEl.addEventListener("scroll", updateScrollHint, { passive: true });
+      scrollHintEl.addEventListener("click", () => {
+        const step = Math.max(160, Math.round(respBoxEl.clientHeight * 0.65));
+        if (typeof respBoxEl.scrollBy === "function") {
+          respBoxEl.scrollBy({ top: step, behavior: "smooth" });
+        } else {
+          respBoxEl.scrollTop += step;
+        }
+      });
+      if (typeof MutationObserver !== "undefined") {
+        const mo = new MutationObserver(() => {
+          setTimeout(updateScrollHint, 40);
+          setTimeout(updateScrollHint, 180);
+        });
+        mo.observe(respBoxEl, { childList: true, subtree: true });
+      }
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(updateScrollHint);
+        ro.observe(respBoxEl);
+      }
+      window.addEventListener("resize", updateScrollHint);
+      setTimeout(updateScrollHint, 60);
+    }
 
     const txtInp = document.getElementById("rt-ai-input");
     if (txtInp) {

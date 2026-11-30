@@ -2350,7 +2350,8 @@
     const numMatch = wire.match(/W\s*(\d+)/i) || wire.match(/\b(\d+)\b/);
     const wireNum = numMatch ? parseInt(numMatch[1], 10) : 14;
     const bkiInfo = geefBkiMateriaalgroepInfo(params.materiaalNaam || "staal");
-    if (proc === "ASME") {
+    const bkiVisHtml = genereerBkiVisualisatieHtml(wire, proc, bkiInfo ? bkiInfo.isoGroup : "FE");
+    if (proc === "ASME" && !bkiVisHtml) {
       const asmeSetMatch = wire.match(/(?:ASTM|ASME)\s*#?(\d+)/i);
       if (asmeSetMatch) {
         const asmeNr = parseInt(asmeSetMatch[1], 10);
@@ -2367,14 +2368,13 @@
         bkiExtra += `<br><span style="color:#FFA726;">⚠️ <strong>BKI houder voor ${params.materiaalNaam}:</strong> Draad <strong>${wire}</strong> staat op houder <strong>${bkiSets}</strong> (${bkiInfo.omschrijving}).</span>`;
       } else if (proc === "ASME") {
         bkiExtra += `<br><small style="opacity:0.85;">Vergelijkbaar EN draadje <strong>W${wireNum}</strong> staat op ISO BKI houder: <strong>${bkiSets}</strong>.</small>`;
-      } else {
+      } else if (!bkiVisHtml) {
         bkiExtra += `<br><small style="opacity:0.85;">Draad <strong>${wire}</strong> staat op ISO BKI houder: <strong>${bkiSets}</strong>.</small>`;
       }
     }
 
     const bronMelding = bron !== "X-ray" ? ` met ${bronLabel}` : "";
     const ttsDraad = params.materiaalNaam && bkiInfo ? `Vereist draadje: ${wire}, op houder ${geefBkiSetsVoorDraad(wireNum, bkiInfo.isoGroup)}` : `Vereist draadje: ${wire}`;
-    const bkiVisHtml = genereerBkiVisualisatieHtml(wire, proc, bkiInfo ? bkiInfo.isoGroup : "FE");
     return `<div class="rt-ai-calc">` +
            `• Opstelling: <strong>${tech}</strong> volgens <strong>${proc}</strong>${bronMelding} (${bkiPos})<br>` +
            `• Doorstraalde dikte: <strong>${doorstraaldeDikte.toFixed(1)} mm</strong>` +
