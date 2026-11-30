@@ -981,6 +981,32 @@ function laadRtAssistant() {
       !/baksteen/i.test(tZonderMuur) && RT.actiefGespreksGeheugen.baksteenMm === 0,
       tZonderMuur
     );
+
+    // Bron-diktegrenzen (EN ISO 17636-1 Tabel 2): Ja / Alleen met toestemming klant / Nee
+    RT.resetGespreksGeheugen();
+    const rSeKlant = await RT.verwerkUniverseleVraag("mag ik een 4 duimer van 6 dik met selenium schieten volgens klasse b?");
+    const tSeKlant = stripTags(rSeKlant && rSeKlant.text);
+    assert(
+      "4 duimer 6 dik (12 mm doorstraald) met Se-75 Klasse B -> alleen toegestaan met toestemming van de klant",
+      /alleen toegestaan met toestemming van de klant/i.test(tSeKlant) && /12 mm/.test(tSeKlant) && /14/.test(tSeKlant),
+      tSeKlant
+    );
+    RT.resetGespreksGeheugen();
+    const rSeJa = await RT.verwerkUniverseleVraag("mag ik een 4 duimer van 8 dik met selenium schieten volgens klasse b?");
+    const tSeJa = stripTags(rSeJa && rSeJa.text);
+    assert(
+      "4 duimer 8 dik (16 mm doorstraald) met Se-75 Klasse B -> Ja, Se-75 is toegestaan",
+      /Ja, Se-75 is toegestaan/i.test(tSeJa) && /16 mm/.test(tSeJa),
+      tSeJa
+    );
+    RT.resetGespreksGeheugen();
+    const rSeNee = await RT.verwerkUniverseleVraag("mag ik een 2 duimer van 2 dik met selenium schieten volgens klasse b?");
+    const tSeNee = stripTags(rSeNee && rSeNee.text);
+    assert(
+      "2 duimer 2 dik (4 mm doorstraald) met Se-75 Klasse B -> Nee, Se-75 is niet toegestaan",
+      /Nee, Se-75 is niet toegestaan/i.test(tSeNee) && /4 mm/.test(tSeNee),
+      tSeNee
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows

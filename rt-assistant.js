@@ -3959,7 +3959,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 04-calc-opnames-tijd-afzetting.js (3087 regels)
+  // MODULE: 04-calc-opnames-tijd-afzetting.js (3172 regels)
   // ==========================================================================
   // --- Rekenmodules ---
 
@@ -5913,19 +5913,104 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     const lower = vraagTekst.toLowerCase();
     const De = params.diameter;
 
-    // 0. Controle op brondiktegrenzen (Ir-192 / Se-75) conform pruts.html / EN ISO 17636-1 (Q21 & Q22)
+    // 0. Controle op brondiktegrenzen (Se-75 / Ir-192 / Co-60) conform EN ISO 17636-1 Tabel 2 & ASME / pruts.html
     const vraagtIr = /\b(ir[-\s]?192|iridium)\b/i.test(lower) || params.bronType === "Ir192";
     const vraagtSe = /\b(se[-\s]?75|selenium|seleen)\b/i.test(lower) || params.bronType === "Se75";
-    if ((vraagtIr || vraagtSe) && (params.wanddikte || params.doorstraaldeDikte) && !/\b(centraal|excentrisch|ovaal|ovaaltje|opstelling)\b/i.test(lower)) {
+    const vraagtCo = /\b(co[-\s]?60|kobalt)\b/i.test(lower) || params.bronType === "Co60";
+    if ((vraagtIr || vraagtSe || vraagtCo) && (params.wanddikte || params.doorstraaldeDikte) && !/\b(centraal|excentrisch|ovaal|ovaaltje|opstelling)\b/i.test(lower)) {
       const isDubbel = params.technique !== "SWSI" && (params.technique === "DWSI" || params.technique === "DWDI" || /\b(dubbelwand|dubbelwandig|dwsi|dwdi|pijp|buis|duimer|duims)\b/i.test(lower) || Boolean(De && !params.isPlaat));
-      const doorstr = params.doorstraaldeDikte || (isDubbel ? 2 * params.wanddikte : params.wanddikte);
-      if (vraagtIr && doorstr < 10) {
-        return `❌ <strong>Nee, dat is volgens de norm (EN ISO 17636-1 / <a href="pruts.html" class="ai-link" target="_blank">pruts.html</a>) NIET toegestaan!</strong><br>` +
-               `Voor <strong>Iridium-192 (Ir-192)</strong> geldt een minimale doorstraalde dikte van <strong>10 mm</strong> (standaard toepassingsgebied 20&ndash;90 mm, of 10&ndash;90 mm met 1 draadje vermindering). Een doorstraalde dikte van <strong>${doorstr} mm</strong> is te dun voor Ir-192; gebruik hiervoor <strong>Selenium-75 (Se-75)</strong> of een <strong>röntgenbuis (X-ray)</strong>.`;
+      const doorstr = Number((params.doorstraaldeDikte || (isDubbel ? 2 * params.wanddikte : params.wanddikte)).toFixed(1));
+      const proc = params.procedure || null;
+      const objectLabel = De ? formatMmNaarDuimLabel(De) : (params.isPlaat ? "plaat" : "leiding/las");
+      const dikteUitleg = params.wanddikte
+        ? (isDubbel ? `${params.wanddikte} mm wanddikte &rarr; doorstraalde dikte <strong>${doorstr} mm</strong> (dubbelwandig)` : `enkelwandige dikte <strong>${doorstr} mm</strong>`)
+        : `doorstraalde dikte <strong>${doorstr} mm</strong>`;
+
+      if (chips) {
+        if (!proc) chips.push("EN Klasse B", "EN Klasse A", "ASME");
+        chips.push("Aantal opnames", "Minimale FFD", "BKI draadje", "Welke film?");
       }
-      if (vraagtSe && doorstr > 40) {
-        return `❌ <strong>Nee, dat is volgens EN ISO 17636-1 / ASME (<a href="pruts.html" class="ai-link" target="_blank">pruts.html</a>) NIET toegestaan!</strong><br>` +
-               `Voor <strong>Selenium-75 (Se-75)</strong> geldt voor zowel EN Klasse A, EN Klasse B als ASME een maximale doorstraalde dikte van <strong>40 mm</strong>. Bij ${params.wanddikte ? `${params.wanddikte} mm ${isDubbel ? "dubbelwandig " : ""}` : ""}is de doorstraalde dikte <strong>${doorstr} mm</strong> (&gt; 40 mm). Gebruik hiervoor <strong>Iridium-192 (Ir-192)</strong>.`;
+
+      const bouwBronOordeel = (bronLabel, minStdA, minStdB, minKlant, maxA, maxB, altDun, altDik) => {
+        const formatKlasseOordeel = (klasseNaam, minStd, maxDik) => {
+          if (doorstr >= minStd && doorstr <= maxDik) {
+            return {
+              status: "ja",
+              kop: `✅ <strong>Ja, ${bronLabel} is toegestaan</strong> volgens ${klasseNaam}.`,
+              detail: `De doorstraalde dikte (${doorstr} mm) valt binnen het standaard normbereik van <strong>${minStd}&ndash;${maxDik} mm</strong>.`
+            };
+          }
+          if (minKlant !== null && doorstr >= minKlant && doorstr < minStd) {
+            return {
+              status: "klant",
+              kop: `⚠️ <strong>${bronLabel} is alleen toegestaan met toestemming van de klant</strong> (${klasseNaam}).`,
+              detail: `Het standaard normbereik voor ${klasseNaam} is <strong>${minStd}&ndash;${maxDik} mm</strong>. Tussen <strong>${minKlant} en ${minStd} mm</strong> mag ${bronLabel} alleen na goedkeuring/overeenkomst met de klant worden toegepast (doorgaans met fijnere film en hogere zwarting, bijv. D4 / D &ge; 2.6&ndash;3.0). Zonder toestemming gebruik je <strong>${altDun}</strong>.`
+            };
+          }
+          if (doorstr < (minKlant !== null ? minKlant : minStd)) {
+            return {
+              status: "nee",
+              kop: `❌ <strong>Nee, ${bronLabel} is niet toegestaan</strong> volgens ${klasseNaam}.`,
+              detail: `Een doorstraalde dikte van <strong>${doorstr} mm</strong> is te dun (minimum is ${minKlant !== null ? `${minKlant} mm met klanttoestemming / ${minStd} mm standaard` : `${minStd} mm`}). Gebruik hiervoor <strong>${altDun}</strong>.`
+            };
+          }
+          return {
+            status: "nee",
+            kop: `❌ <strong>Nee, ${bronLabel} is niet toegestaan</strong> volgens ${klasseNaam}.`,
+            detail: `Een doorstraalde dikte van <strong>${doorstr} mm</strong> is te dik (maximum voor ${klasseNaam} is <strong>${maxDik} mm</strong>). Gebruik hiervoor <strong>${altDik}</strong>.`
+          };
+        };
+
+        if (proc === "ASME") {
+          const asmeMin = bronLabel === "Ir-192" ? 10 : (bronLabel === "Co-60" ? 40 : 0);
+          const asmeMax = maxB;
+          let kop = "";
+          let detail = "";
+          if (doorstr >= asmeMin && doorstr <= asmeMax) {
+            kop = `✅ <strong>Ja, ${bronLabel} is toegestaan</strong> volgens ASME Section V.`;
+            detail = `Mits de vereiste IQI-gevoeligheid (draadje/gat) en geometrische onscherpte (U<sub>g</sub>) worden gehaald (praktisch toepassingsgebied ${asmeMin > 0 ? `${asmeMin}&ndash;${asmeMax} mm` : `t/m ${asmeMax} mm`}).`;
+          } else if (doorstr < asmeMin) {
+            kop = `❌ <strong>Nee, ${bronLabel} is niet geschikt/toegestaan</strong> voor ${doorstr} mm onder ASME.`;
+            detail = `Onder ${asmeMin} mm doorstraald is het contrast te laag; gebruik hiervoor <strong>${altDun}</strong>.`;
+          } else {
+            kop = `❌ <strong>Nee, ${bronLabel} is niet toegestaan</strong> boven ${asmeMax} mm doorstraald.`;
+            detail = `Bij ${doorstr} mm gebruik je <strong>${altDik}</strong>.`;
+          }
+          return `<div class="rt-ai-calc">` +
+                 `• <strong>Situatie:</strong> ${objectLabel}, ${dikteUitleg}, bron <strong>${bronLabel}</strong> (ASME)<br>` +
+                 `<div class="rt-ai-result">${kop}</div>` +
+                 `${detail}` +
+                 `<small style="opacity:0.85; display:block; margin-top:6px;">(Conform ASME Section V / <a href="pruts.html" class="ai-link" target="_blank">pruts.html</a>).</small></div>`;
+        }
+
+        if (proc === "EN-A" || proc === "EN-B") {
+          const isB = proc === "EN-B";
+          const o = formatKlasseOordeel(isB ? "EN Klasse B" : "EN Klasse A", isB ? minStdB : minStdA, isB ? maxB : maxA);
+          return `<div class="rt-ai-calc">` +
+                 `• <strong>Situatie:</strong> ${objectLabel}, ${dikteUitleg}, bron <strong>${bronLabel}</strong> (${isB ? "EN Klasse B" : "EN Klasse A"})<br>` +
+                 `<div class="rt-ai-result">${o.kop}</div>` +
+                 `${o.detail}` +
+                 `<small style="opacity:0.85; display:block; margin-top:6px;">(Conform EN ISO 17636-1 Tabel 2 / <a href="pruts.html" class="ai-link" target="_blank">pruts.html</a>).</small></div>`;
+        }
+
+        // Geen klasse opgegeven -> toon direct zowel EN Klasse A als EN Klasse B
+        const oA = formatKlasseOordeel("EN Klasse A", minStdA, maxA);
+        const oB = formatKlasseOordeel("EN Klasse B", minStdB, maxB);
+        return `<div class="rt-ai-calc">` +
+               `• <strong>Situatie:</strong> ${objectLabel}, ${dikteUitleg}, bron <strong>${bronLabel}</strong><br><br>` +
+               `• <strong>EN Klasse A (${minStdA}&ndash;${maxA} mm):</strong> ${oA.kop}<br>` +
+               `• <strong>EN Klasse B (${minStdB}&ndash;${maxB} mm):</strong> ${oB.kop}<br>` +
+               `<small style="opacity:0.85; display:block; margin-top:6px;">(Conform EN ISO 17636-1 Tabel 2 — kies hieronder een normklasse voor het volledige detail).</small></div>`;
+      };
+
+      if (vraagtSe) {
+        return bouwBronOordeel("Se-75", 10, 14, 5, 40, 40, "röntgen (X-ray)", "Iridium-192 (Ir-192)");
+      }
+      if (vraagtIr) {
+        return bouwBronOordeel("Ir-192", 20, 20, 10, 100, 90, "Selenium-75 (Se-75) of röntgen (X-ray)", "Kobalt-60 (Co-60)");
+      }
+      if (vraagtCo) {
+        return bouwBronOordeel("Co-60", 40, 60, 40, 200, 150, "Iridium-192 (Ir-192)", "hoge-energie röntgen (Linac)");
       }
     }
 
