@@ -428,6 +428,117 @@ h1, h2, h3, h4, .font-heading {
     color: #000000;
 }
 
+.badge-verlof {
+    background-color: #dbeafe;
+    border-color: #1d4ed8;
+    color: #1e3a8a;
+}
+.badge-adv {
+    background-color: #ede9fe;
+    border-color: #6d28d9;
+    color: #4c1d95;
+}
+.badge-tvt {
+    background-color: #fef3c7;
+    border-color: #b45309;
+    color: #78350f;
+}
+.badge-ziek {
+    background-color: #fee2e2;
+    border-color: #b91c1c;
+    color: #7f1d1d;
+}
+.badge-zorgverlof {
+    background-color: #ccfbf1;
+    border-color: #0f766e;
+    color: #134e4a;
+}
+.badge-knh {
+    background-color: #dcfce7;
+    border-color: #15803d;
+    color: #14532d;
+}
+.knh-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+@media (max-width: 900px) {
+    .knh-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+@media (max-width: 540px) {
+    .knh-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.type-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.btn-type {
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 2px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.btn-type:hover {
+    background: #f3f4f6;
+}
+.btn-type.active {
+    background: #000000;
+    color: #ffffff;
+}
+.btn-type.active[data-type="verlof"] { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+.btn-type.active[data-type="adv"]    { background: #6d28d9; border-color: #6d28d9; color: #ffffff; }
+.btn-type.active[data-type="tvt"]    { background: #b45309; border-color: #b45309; color: #ffffff; }
+.btn-type.active[data-type="ziek"]   { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+.btn-type.active[data-type="zorgverlof"] { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+
+.leave-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+@media (max-width: 1200px) {
+    .leave-stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+@media (max-width: 640px) {
+    .leave-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.stat-sub {
+    font-size: 11px;
+    color: #4b5563;
+    margin-top: 4px;
+    line-height: 1.35;
+}
+.tvt-bar-track {
+    width: 100%;
+    height: 6px;
+    background: #e5e7eb;
+    border: 1px solid #000000;
+    margin-top: 6px;
+    overflow: hidden;
+}
+.tvt-bar-fill {
+    height: 100%;
+    background: #b45309;
+    transition: width 0.25s ease;
+}
+
 /* Modals */
 .modal-backdrop {
     position: fixed;
@@ -541,7 +652,7 @@ h1, h2, h3, h4, .font-heading {
         <!-- Top Navigation Bar -->
         <header class="navbar">
             <div class="logo-group">
-                <div class="logo-icon">
+                <div class="logo-icon" id="logoClockTrigger">
                     <i data-lucide="clock" class="w-6 h-6"></i>
                 </div>
                 <div>
@@ -608,12 +719,14 @@ h1, h2, h3, h4, .font-heading {
         <!-- Stats Overview Cards (Per Selected Period) -->
         <section class="stats-grid">
             <div class="stat-card">
-                <span class="stat-label">Totaal Gewerkt</span>
+                <span class="stat-label">Totaal Uren (Netto)</span>
                 <span class="stat-value" id="statNetto">0,00 u</span>
+                <span class="stat-sub" id="statNettoSub"></span>
             </div>
             <div class="stat-card">
                 <span class="stat-label">Normaal (0%)</span>
                 <span class="stat-value" id="statNormaal">0,00 u</span>
+                <span class="stat-sub" id="statNormaalSub"></span>
             </div>
             <div class="stat-card">
                 <span class="stat-label">Uren met Toeslag</span>
@@ -641,6 +754,43 @@ h1, h2, h3, h4, .font-heading {
             </div>
         </section>
 
+        <!-- Verlof, ADV, TVT & Ziekte Overzicht -->
+        <section class="leave-stats-grid" aria-label="Verlof en afwezigheid overzicht">
+            <div class="stat-card" style="border-left: 5px solid #1d4ed8;">
+                <span class="stat-label">Verlof</span>
+                <span class="stat-value" id="statVerlof">0,00 u</span>
+                <span class="stat-sub" id="statVerlofDagen">0 dagen (08:00–16:00)</span>
+            </div>
+            <div class="stat-card" style="border-left: 5px solid #6d28d9;">
+                <span class="stat-label">ADV</span>
+                <span class="stat-value" id="statAdv">0,00 u</span>
+                <span class="stat-sub" id="statAdvDagen">0 dagen (08:00–16:00)</span>
+            </div>
+            <div class="stat-card" style="border-left: 5px solid #b45309;">
+                <span class="stat-label">TVT (Tijd-voor-Tijd)</span>
+                <span class="stat-value" id="statTvt">0,00 u</span>
+                <span class="stat-sub" id="statTvtJaarInfo">Jaar 0,00 / 56 u opgenomen</span>
+                <div class="tvt-bar-track" title="Ingezette TVT t.o.v. 56 uur/jaar grens">
+                    <div class="tvt-bar-fill" id="tvtProgressBar" style="width: 0%;"></div>
+                </div>
+            </div>
+            <div class="stat-card" style="border-left: 5px solid #b91c1c;">
+                <span class="stat-label">Ziekte</span>
+                <span class="stat-value" id="statZiek">0,00 u</span>
+                <span class="stat-sub" id="statZiekDagen">0 dagen (08:00–16:00)</span>
+            </div>
+            <div class="stat-card" style="border-left: 5px solid #0f766e;">
+                <span class="stat-label">Zorgverlof (70%)</span>
+                <span class="stat-value" id="statZorgverlof">0,00 u</span>
+                <span class="stat-sub" id="statZorgverlofDagen">0 dagen (betaald: 0,00 u)</span>
+            </div>
+            <div class="stat-card" style="border-left: 5px solid #000000; background: #f8fafc;">
+                <span class="stat-label">Totaal Verlof / Afwezig</span>
+                <span class="stat-value" id="statVerlofTotaal">0,00 u</span>
+                <span class="stat-sub" id="statVerlofTotaalSub">0 dagen totaal</span>
+            </div>
+        </section>
+
         <!-- Hours Entry Form -->
         <div class="card" id="entryFormContainer">
             <form id="entryForm">
@@ -651,12 +801,31 @@ h1, h2, h3, h4, .font-heading {
                         Uren Invoeren / Wijzigen
                     </h2>
 
-                    <div class="flex items-center gap-2">
-                        <label class="form-label mb-0 font-bold" for="inputDatum">Datum:</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="form-label mb-0 font-bold" for="inputDatum" id="labelDatum">Datum:</label>
                         <input type="date" id="inputDatum" tabindex="1" class="form-input text-xs font-bold py-1" style="width: 140px;" required>
+                        <div class="flex items-center gap-2 hidden" id="groupEindDatum">
+                            <label class="form-label mb-0 font-bold" for="inputEindDatum">t/m:</label>
+                            <input type="date" id="inputEindDatum" class="form-input text-xs font-bold py-1" style="width: 140px;" title="Optioneel: einddatum voor meerdere dagen">
+                        </div>
                     </div>
                 </div>
 
+                <!-- Type Registratie Selector -->
+                <div class="mb-3">
+                    <label class="form-label mb-2" style="display:block;">Soort registratie:</label>
+                    <input type="hidden" id="inputType" value="werk">
+                    <div class="type-selector" id="typeSelector">
+                        <button type="button" class="btn-type active" data-type="werk" onclick="setEntryType('werk')">🔧 Gewerkt</button>
+                        <button type="button" class="btn-type" data-type="verlof" onclick="setEntryType('verlof')">🏖️ Verlof</button>
+                        <button type="button" class="btn-type" data-type="adv" onclick="setEntryType('adv')">📅 ADV</button>
+                        <button type="button" class="btn-type" data-type="tvt" onclick="setEntryType('tvt')">⏱️ TVT</button>
+                        <button type="button" class="btn-type" data-type="ziek" onclick="setEntryType('ziek')">🤒 Ziekmelding</button>
+                        <button type="button" class="btn-type" data-type="zorgverlof" onclick="setEntryType('zorgverlof')">🩺 Zorgverlof (70%)</button>
+                    </div>
+                </div>
+
+                <div id="workTimeFields">
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="inputBegintijd">Begintijd (24u)</label>
@@ -700,6 +869,20 @@ h1, h2, h3, h4, .font-heading {
                         <button type="button" tabindex="-1" onclick="setPresetTime('18:00','02:30','22:00')" class="btn-preset">18.00 - 02.30 (Pauze 22:00)</button>
                     </div>
                 </div>
+                </div> <!-- end #workTimeFields -->
+
+                <div id="leaveInfoBanner" class="hidden mb-3 p-3 text-xs" style="background:#f8fafc; border:2px solid #000000;">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <strong id="leaveInfoTitle">Verlofregistratie:</strong> <span id="leaveInfoPayText">Standaard <strong>08:00 - 16:00</strong> (8,00 uur zonder pauze, betaald als normale uren 0% toeslag).</span> Vul optioneel <strong>t/m</strong> in voor meerdere dagen in één keer.
+                            <span id="leaveTvtHint" class="hidden"><br><em>TVT-regeling: max. 56 uur/jaar; alles boven de 56 uur/jaar is betaald verlof van de werkgever.</em></span>
+                        </div>
+                        <label class="flex items-center gap-2 font-semibold cursor-pointer whitespace-nowrap" style="background:#ffffff; border:1px solid #000000; padding:4px 8px;">
+                            <input type="checkbox" id="inputSkipWeekendHoliday" checked class="w-4 h-4 cursor-pointer">
+                            <span>Weekenden &amp; feestdagen overslaan</span>
+                        </label>
+                    </div>
+                </div>
 
                 <div class="form-row">
                     <div class="form-group flex-grow">
@@ -712,7 +895,7 @@ h1, h2, h3, h4, .font-heading {
                             <span>Feestdag als zondag</span>
                         </div>
                     </div>
-                    <div class="form-group flex flex-col justify-end">
+                    <div class="form-group flex flex-col justify-end" id="groupDirecteWerkzaamheden">
                         <div class="flex items-center gap-2 text-sm font-semibold py-2 border p-2 bg-white">
                             <input type="checkbox" id="inputDirecteWerkzaamheden" tabindex="8" checked class="w-4 h-4 cursor-pointer">
                             <span>Directe werkzaamheden</span>
@@ -721,7 +904,7 @@ h1, h2, h3, h4, .font-heading {
                 </div>
 
                 <!-- Reistijd Invoer Sectie -->
-                <div class="form-row mt-3 pt-3" style="border-top: 1px dashed #000000;">
+                <div class="form-row mt-3 pt-3" id="sectionReistijd" style="border-top: 1px dashed #000000;">
                     <div class="form-group flex flex-col justify-end">
                         <div class="flex items-center gap-2 text-sm font-semibold py-2 border p-2 bg-white">
                             <input type="checkbox" id="inputHasReistijd" tabindex="9" class="w-4 h-4 cursor-pointer">
@@ -752,6 +935,40 @@ h1, h2, h3, h4, .font-heading {
                             <input type="checkbox" id="inputReistijd30MinRegel" tabindex="12" class="w-4 h-4 cursor-pointer">
                             <span>30 min eigen tijd aftrek</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Werkelijke uren (Klaar-naar-huis regeling) -->
+                <div class="form-row mt-3 pt-3 hidden" id="sectionWerkelijkeUren" style="border-top: 1px dashed #000000;">
+                    <div class="form-group flex flex-col justify-end">
+                        <div class="flex items-center gap-2 text-sm font-semibold py-2 border p-2 bg-white" title="Vul je daadwerkelijke werktijd in bij klaar-naar-huis (heeft geen invloed op uitbetaalde uren/toeslagen)">
+                            <input type="checkbox" id="inputHasWerkelijkeTijd" class="w-4 h-4 cursor-pointer">
+                            <span>🏠 Werkelijke uren afwijkend (klaar-naar-huis)</span>
+                        </div>
+                    </div>
+                    <div class="form-group hidden" id="groupWerkelijkeBegin">
+                        <label class="form-label" for="inputWerkelijkeBegintijd">Werkelijke Begintijd (24u)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="text" id="inputWerkelijkeBegintijd" class="form-input font-mono" value="08:00" placeholder="08:00" maxlength="5">
+                            <button type="button" tabindex="-1" onclick="open24Picker('inputWerkelijkeBegintijd')" class="btn btn-secondary text-xs py-2 px-2" title="Kies 24-uurs tijd met muis">🕒 24u</button>
+                        </div>
+                    </div>
+                    <div class="form-group hidden" id="groupWerkelijkeEind">
+                        <label class="form-label" for="inputWerkelijkeEindtijd">Werkelijke Eindtijd (24u)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="text" id="inputWerkelijkeEindtijd" class="form-input font-mono" value="14:00" placeholder="14:00" maxlength="5">
+                            <button type="button" tabindex="-1" onclick="open24Picker('inputWerkelijkeEindtijd')" class="btn btn-secondary text-xs py-2 px-2" title="Kies 24-uurs tijd met muis">🕒 24u</button>
+                        </div>
+                    </div>
+                    <div class="form-group hidden" id="groupWerkelijkePauze">
+                        <label class="form-label" for="inputWerkelijkePauze">Werkelijke Pauze</label>
+                        <select id="inputWerkelijkePauze" class="form-select">
+                            <option value="0" selected>Geen pauze (0 min)</option>
+                            <option value="15">15 minuten</option>
+                            <option value="30">30 minuten</option>
+                            <option value="45">45 minuten</option>
+                            <option value="60">60 minuten</option>
+                        </select>
                     </div>
                 </div>
 
@@ -828,6 +1045,62 @@ h1, h2, h3, h4, .font-heading {
             </h2>
             <div style="position: relative; height: 240px;">
                 <canvas id="chartTimeline"></canvas>
+            </div>
+        </div>
+
+        <!-- Klaar-naar-Huis / Werkelijke Uren Analyse -->
+        <div class="card hidden" id="knhSection">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="text-lg font-bold flex items-center gap-2">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    Klaar-naar-Huis Overzicht (Geregistreerd vs. Werkelijk)
+                </h2>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs" style="color:#4b5563;">Heeft geen invloed op loonstrook/toeslagen</span>
+                    <button type="button" onclick="toggleKnhMode(false)" class="btn-preset" title="Verberg klaar-naar-huis weergave">Verbergen</button>
+                </div>
+            </div>
+
+            <div class="knh-grid mb-4">
+                <div class="stat-card" style="border-left: 5px solid #000000;">
+                    <span class="stat-label">Geregistreerd Gewerkt</span>
+                    <span class="stat-value" id="statKnhGeregistreerd">0,00 u</span>
+                    <span class="stat-sub">Betaalde werkdagen in periode</span>
+                </div>
+                <div class="stat-card" style="border-left: 5px solid #15803d;">
+                    <span class="stat-label">Werkelijk Gewerkt</span>
+                    <span class="stat-value" id="statKnhWerkelijk">0,00 u</span>
+                    <span class="stat-sub">Daadwerkelijk gemaakte uren</span>
+                </div>
+                <div class="stat-card" style="border-left: 5px solid #15803d; background:#f0fdf4;">
+                    <span class="stat-label">Klaar-naar-Huis Verschil</span>
+                    <span class="stat-value" id="statKnhVerschil">0,00 u</span>
+                    <span class="stat-sub" id="statKnhVerschilSub">0% verschil</span>
+                </div>
+                <div class="stat-card" style="border-left: 5px solid #4b5563;">
+                    <span class="stat-label">Klaar-naar-Huis Dagen</span>
+                    <span class="stat-value" id="statKnhDagen">0</span>
+                    <span class="stat-sub" id="statKnhGemiddeld">Gem. 0,00 u/dag</span>
+                </div>
+            </div>
+
+            <div id="knhMonthlyWrapper" class="hidden">
+                <h3 class="text-sm font-bold mb-2">Verloop per Maand (alle geregistreerde maanden)</h3>
+                <div class="table-container" style="max-height: 260px;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Maand</th>
+                                <th>Geregistreerd</th>
+                                <th>Werkelijk</th>
+                                <th>Klaar-naar-Huis</th>
+                                <th>Verschil %</th>
+                                <th>KNH Dagen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="knhMonthlyBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -947,6 +1220,15 @@ h1, h2, h3, h4, .font-heading {
                         <tr><td class="p-2">Reistijd Zondag & Feestdagen</td><td class="p-2 font-bold">200%</td></tr>
                     </tbody>
                 </table>
+
+                <div class="border p-3 mt-3 bg-slate-100">
+                    <strong>Verlof, ADV, TVT &amp; Ziekmelding:</strong>
+                    <ul class="list-disc ml-5 mt-1 space-y-1 text-xs">
+                        <li>Altijd geregistreerd van <strong>08:00 tot 16:00</strong> (8,00 uur, zonder pauze) en betaald als <strong>normale uren (0% toeslag)</strong>.</li>
+                        <li><strong>Zorgverlof:</strong> standaard <strong>08:00 tot 16:00</strong> (8,00 uur), uitbetaald tegen <strong>70%</strong> (5,60 uur equivalent per dag).</li>
+                        <li><strong>TVT (Tijd-voor-Tijd):</strong> max. <strong>56 uur per jaar</strong> (de eerste 56 overuren van het jaar). Bij meer dan 56 uur opgenomen TVT in één jaar toont het dashboard een waarschuwing: alles boven 56 uur is <strong>betaald verlof van de werkgever</strong>.</li>
+                    </ul>
+                </div>
             </div>
 
             <div class="modal-footer">
@@ -973,6 +1255,125 @@ h1, h2, h3, h4, .font-heading {
  */
 
 const STORAGE_KEY = 'uren_registratie_clean_v4';
+const KNH_STORAGE_KEY = 'uren_knh_unlocked';
+const TVT_JAAR_MAX = 56; // 56 uur per jaar zelf op te bouwen uit overuren; daarboven = betaald verlof werkgever
+
+const ENTRY_TYPE_META = {
+    werk:       { label: 'Gewerkt',          short: 'Gewerkt',       badgeClass: '',                 payFactor: 1.0 },
+    verlof:     { label: 'Verlof',           short: 'Verlof',        badgeClass: 'badge-verlof',     payFactor: 1.0 },
+    adv:        { label: 'ADV',              short: 'ADV',           badgeClass: 'badge-adv',        payFactor: 1.0 },
+    tvt:        { label: 'TVT',              short: 'TVT',           badgeClass: 'badge-tvt',        payFactor: 1.0 },
+    ziek:       { label: 'Ziekmelding',      short: 'Ziek',          badgeClass: 'badge-ziek',       payFactor: 1.0 },
+    zorgverlof: { label: 'Zorgverlof (70%)', short: 'Zorgverlof 70%', badgeClass: 'badge-zorgverlof', payFactor: 0.7 }
+};
+
+function normalizeEntryType(raw) {
+    const v = String(raw || 'werk').trim().toLowerCase();
+    if (v.includes('zorg')) return 'zorgverlof';
+    if (v === 'verlof' || v === 'vakantie') return 'verlof';
+    if (v === 'adv' || v === 'atv') return 'adv';
+    if (v === 'tvt' || v === 'tijd voor tijd' || v === 'tijd-voor-tijd') return 'tvt';
+    if (v === 'ziek' || v === 'ziekte' || v === 'ziekmelding') return 'ziek';
+    return 'werk';
+}
+
+function isLeaveType(type) {
+    return type === 'verlof' || type === 'adv' || type === 'tvt' || type === 'ziek' || type === 'zorgverlof';
+}
+
+function getLeaveDatesInRange(startStr, endStr, skipNonWorkdays = true) {
+    if (!startStr) return [];
+    const effectiveEnd = (endStr && endStr >= startStr) ? endStr : startStr;
+    if (effectiveEnd === startStr) return [startStr];
+
+    const dates = [];
+    let current = startStr;
+    let guard = 0;
+    while (current <= effectiveEnd && guard < 366) {
+        guard++;
+        if (skipNonWorkdays) {
+            const dObj = new Date(current + 'T00:00:00');
+            const dow = dObj.getDay();
+            const isWknd = (dow === 0 || dow === 6);
+            const isHol = !!isDutchHoliday(current);
+            if (!isWknd && !isHol) {
+                dates.push(current);
+            }
+        } else {
+            dates.push(current);
+        }
+        current = getNextDateStr(current);
+    }
+    return dates;
+}
+
+function setEntryType(type) {
+    const normType = normalizeEntryType(type);
+    const hiddenEl = document.getElementById('inputType');
+    if (hiddenEl) hiddenEl.value = normType;
+
+    document.querySelectorAll('#typeSelector .btn-type').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.type === normType);
+    });
+
+    const isLeave = isLeaveType(normType);
+    const workTimeFields = document.getElementById('workTimeFields');
+    const leaveBanner = document.getElementById('leaveInfoBanner');
+    const leaveTitle = document.getElementById('leaveInfoTitle');
+    const leaveTvtHint = document.getElementById('leaveTvtHint');
+    const grpDirect = document.getElementById('groupDirecteWerkzaamheden');
+    const grpFeest = document.getElementById('groupFeestdagAlsZondag');
+    const secReistijd = document.getElementById('sectionReistijd');
+    const secWerkelijk = document.getElementById('sectionWerkelijkeUren');
+    const grpEindDatum = document.getElementById('groupEindDatum');
+    const labelDatum = document.getElementById('labelDatum');
+    const startEl = document.getElementById('inputBegintijd');
+    const endEl = document.getElementById('inputEindtijd');
+    const pauzeEl = document.getElementById('inputPauze');
+
+    if (isLeave) {
+        if (workTimeFields) workTimeFields.classList.add('hidden');
+        if (leaveBanner) leaveBanner.classList.remove('hidden');
+        if (leaveTitle) leaveTitle.textContent = `${ENTRY_TYPE_META[normType].label}:`;
+        const leavePayText = document.getElementById('leaveInfoPayText');
+        if (leavePayText) {
+            leavePayText.innerHTML = normType === 'zorgverlof'
+                ? 'Standaard <strong>08:00 - 16:00</strong> (8,00 uur zonder pauze, uitbetaald tegen <strong>70% = 5,60 u</strong> equivalent per dag).'
+                : 'Standaard <strong>08:00 - 16:00</strong> (8,00 uur zonder pauze, betaald als normale uren 0% toeslag).';
+        }
+        if (leaveTvtHint) leaveTvtHint.classList.toggle('hidden', normType !== 'tvt');
+        if (grpDirect) grpDirect.classList.add('hidden');
+        if (grpFeest) grpFeest.classList.add('hidden');
+        if (secReistijd) secReistijd.classList.add('hidden');
+        if (secWerkelijk) secWerkelijk.classList.add('hidden');
+        const hasWerkEl = document.getElementById('inputHasWerkelijkeTijd');
+        if (hasWerkEl) hasWerkEl.checked = false;
+        if (grpEindDatum) grpEindDatum.classList.toggle('hidden', !!state.editingId);
+        if (labelDatum) labelDatum.textContent = state.editingId ? 'Datum:' : 'Van:';
+        if (startEl) { startEl.value = '08:00'; startEl.required = false; }
+        if (endEl) { endEl.value = '16:00'; endEl.required = false; }
+        if (pauzeEl) pauzeEl.value = '0';
+        const hasReis = document.getElementById('inputHasReistijd');
+        if (hasReis) hasReis.checked = false;
+    } else {
+        if (workTimeFields) workTimeFields.classList.remove('hidden');
+        if (leaveBanner) leaveBanner.classList.add('hidden');
+        if (grpDirect) grpDirect.classList.remove('hidden');
+        if (secReistijd) secReistijd.classList.remove('hidden');
+        if (secWerkelijk) secWerkelijk.classList.toggle('hidden', !state.knhUnlocked);
+        if (grpEindDatum) grpEindDatum.classList.add('hidden');
+        if (labelDatum) labelDatum.textContent = 'Datum:';
+        const eindDatumEl = document.getElementById('inputEindDatum');
+        if (eindDatumEl) eindDatumEl.value = '';
+        if (startEl) startEl.required = true;
+        if (endEl) endEl.required = true;
+        if (startEl && endEl && startEl.value === '08:00' && endEl.value === '16:00' && pauzeEl && pauzeEl.value === '0') {
+            endEl.value = '16:30';
+            pauzeEl.value = '30';
+        }
+    }
+    updateFormPreview();
+}
 
 // Global State
 const state = {
@@ -983,8 +1384,61 @@ const state = {
     searchQuery: '',
     weeklyChartInstance: null,
     editingId: null,
-    exportDelimiter: ';' // Default semicolon for Dutch Excel
+    exportDelimiter: ';', // Default semicolon for Dutch Excel
+    knhUnlocked: false
 };
+
+function loadKnhMode() {
+    try {
+        state.knhUnlocked = localStorage.getItem(KNH_STORAGE_KEY) === '1';
+    } catch (e) {
+        state.knhUnlocked = false;
+    }
+}
+
+function applyKnhVisibility() {
+    const unlocked = !!state.knhUnlocked;
+    const knhSec = document.getElementById('knhSection');
+    if (knhSec) knhSec.classList.toggle('hidden', !unlocked);
+
+    const type = normalizeEntryType(document.getElementById('inputType') ? document.getElementById('inputType').value : 'werk');
+    const secWerkelijk = document.getElementById('sectionWerkelijkeUren');
+    if (secWerkelijk) {
+        secWerkelijk.classList.toggle('hidden', !unlocked || isLeaveType(type));
+    }
+}
+
+function showKnhToast(message) {
+    let toast = document.getElementById('knhToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'knhToast';
+        toast.style.cssText = 'position:fixed; bottom:20px; right:20px; z-index:1200; background:#000000; color:#ffffff; border:2px solid #15803d; padding:10px 16px; font-size:13px; font-weight:700; box-shadow:0 6px 20px rgba(0,0,0,0.35); transition:opacity 0.25s ease;';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.opacity = '1';
+    toast.style.display = 'block';
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => { toast.style.display = 'none'; }, 260);
+    }, 2600);
+}
+
+function toggleKnhMode(forceVal) {
+    state.knhUnlocked = typeof forceVal === 'boolean' ? forceVal : !state.knhUnlocked;
+    try {
+        if (state.knhUnlocked) localStorage.setItem(KNH_STORAGE_KEY, '1');
+        else localStorage.removeItem(KNH_STORAGE_KEY);
+    } catch (e) {}
+    applyKnhVisibility();
+    updateFormPreview();
+    refreshDashboard();
+    showKnhToast(state.knhUnlocked
+        ? '🏠 Klaar-naar-Huis modus geactiveerd'
+        : 'Klaar-naar-Huis modus verborgen');
+}
 
 // Custom 24-Hour Mouse Time Picker State
 let pickerTargetInputId = null;
@@ -1191,6 +1645,34 @@ function timeToHours(timeStr) {
 
 // Calculate hours and surcharge breakdown with calendar day splitting at 00:00 (Personeelsgids Chapter 11)
 function calculateEntryHours(entry) {
+    const type = normalizeEntryType(entry.type);
+    if (isLeaveType(type)) {
+        const payFactor = (ENTRY_TYPE_META[type] && ENTRY_TYPE_META[type].payFactor) || 1.0;
+        const betaaldEquivalent = 8 * payFactor;
+        return {
+            type,
+            isLeave: true,
+            payFactor,
+            betaaldEquivalent,
+            bruto: 8,
+            pauze: 0,
+            netto: 8,
+            normaal: payFactor === 1.0 ? 8 : 0,
+            zorgverlofUren: type === 'zorgverlof' ? 8 : 0,
+            verschoven: 0,
+            overwerk40: 0,
+            overwerk50: 0,
+            overwerk100: 0,
+            reistijdUren: 0,
+            reistijdPerc: 100,
+            reistijdToeslagUren: 0,
+            toeslagUrenTotaal: 0,
+            isWeekend: false,
+            isFeestdag: false,
+            feestdagNaam: ''
+        };
+    }
+
     const { 
         datum, 
         begintijd, 
@@ -1371,6 +1853,22 @@ function calculateEntryHours(entry) {
         (result.overwerk100 * 1.00) +
         result.reistijdToeslagUren;
 
+    // Werkelijke uren (Klaar-naar-huis regeling — apart bijgehouden, geen invloed op loonstrook/toeslagen)
+    if (entry.hasWerkelijkeTijd && entry.werkelijkeBegintijd && entry.werkelijkeEindtijd) {
+        let wStart = timeToHours(entry.werkelijkeBegintijd);
+        let wEnd = timeToHours(entry.werkelijkeEindtijd);
+        if (wEnd < wStart) wEnd += 24;
+        const wPauzeUren = (parseFloat(entry.werkelijkePauze) || 0) / 60;
+        const wNetto = Math.max(0, (wEnd - wStart) - wPauzeUren);
+        result.hasWerkelijkeTijd = true;
+        result.werkelijkNetto = wNetto;
+        result.klaarNaarHuisUren = result.netto - wNetto;
+    } else {
+        result.hasWerkelijkeTijd = false;
+        result.werkelijkNetto = result.netto;
+        result.klaarNaarHuisUren = 0;
+    }
+
     return result;
 }
 
@@ -1416,7 +1914,7 @@ function clearAllEntries() {
 
 // Download Blank CSV Template with headers only
 function downloadBlankTemplate() {
-    const headers = ['Datum', 'Begintijd', 'Eindtijd', 'PauzeTijd', 'Pauze (minuten)', 'DirecteWerkzaamheden', 'Omschrijving'];
+    const headers = ['Datum', 'Type', 'Begintijd', 'Eindtijd', 'PauzeTijd', 'Pauze (minuten)', 'DirecteWerkzaamheden', 'Omschrijving'];
     const delimiter = state.exportDelimiter || ';';
     const csvContent = headers.join(delimiter) + '\r\n';
 
@@ -1474,7 +1972,9 @@ function getFilteredEntries() {
             const q = state.searchQuery.toLowerCase();
             const descMatch = (entry.omschrijving || '').toLowerCase().includes(q);
             const dateMatch = entry.datum.includes(q);
-            if (!descMatch && !dateMatch) return false;
+            const typeMeta = ENTRY_TYPE_META[normalizeEntryType(entry.type)];
+            const typeMatch = typeMeta && (typeMeta.label.toLowerCase().includes(q) || typeMeta.short.toLowerCase().includes(q));
+            if (!descMatch && !dateMatch && !typeMatch) return false;
         }
 
         return true;
@@ -1486,6 +1986,10 @@ function calculateTotals(entriesList) {
     const totals = {
         count: entriesList.length,
         netto: 0,
+        gewerktNetto: 0,
+        werkelijkGewerktNetto: 0,
+        klaarNaarHuisTotaal: 0,
+        klaarNaarHuisDagen: 0,
         normaal: 0,
         verschoven: 0,
         overwerk40: 0,
@@ -1495,10 +1999,24 @@ function calculateTotals(entriesList) {
         reistijdToeslagUren: 0,
         toeslagGewerktUren: 0,
         toeslagUrenTotaal: 0,
-        totaalUitbetalen: 0
+        totaalUitbetalen: 0,
+        verlofUren: 0,
+        advUren: 0,
+        tvtUren: 0,
+        ziekUren: 0,
+        zorgverlofUren: 0,
+        zorgverlofBetaaldUren: 0,
+        verlofTotaalUren: 0,
+        verlofDagen: 0,
+        advDagen: 0,
+        tvtDagen: 0,
+        ziekDagen: 0,
+        zorgverlofDagen: 0,
+        verlofTotaalDagen: 0
     };
 
     entriesList.forEach(entry => {
+        const type = normalizeEntryType(entry.type);
         const calc = calculateEntryHours(entry);
         totals.netto += calc.netto;
         totals.normaal += calc.normaal;
@@ -1509,11 +2027,71 @@ function calculateTotals(entriesList) {
         totals.reistijdUren += calc.reistijdUren;
         totals.reistijdToeslagUren += calc.reistijdToeslagUren;
         totals.toeslagUrenTotaal += calc.toeslagUrenTotaal;
+
+        if (isLeaveType(type)) {
+            totals.verlofTotaalUren += calc.netto;
+            totals.verlofTotaalDagen += 1;
+            if (type === 'verlof') { totals.verlofUren += calc.netto; totals.verlofDagen += 1; }
+            else if (type === 'adv') { totals.advUren += calc.netto; totals.advDagen += 1; }
+            else if (type === 'tvt') { totals.tvtUren += calc.netto; totals.tvtDagen += 1; }
+            else if (type === 'ziek') { totals.ziekUren += calc.netto; totals.ziekDagen += 1; }
+            else if (type === 'zorgverlof') {
+                totals.zorgverlofUren += calc.netto;
+                totals.zorgverlofBetaaldUren += calc.betaaldEquivalent;
+                totals.zorgverlofDagen += 1;
+            }
+        } else {
+            totals.gewerktNetto += calc.netto;
+            totals.werkelijkGewerktNetto += (calc.hasWerkelijkeTijd ? calc.werkelijkNetto : calc.netto);
+            if (calc.hasWerkelijkeTijd) {
+                totals.klaarNaarHuisTotaal += calc.klaarNaarHuisUren;
+                totals.klaarNaarHuisDagen += 1;
+            }
+        }
     });
 
     totals.toeslagGewerktUren = totals.verschoven + totals.overwerk40 + totals.overwerk50 + totals.overwerk100;
-    totals.totaalUitbetalen = totals.netto + totals.reistijdUren + totals.toeslagUrenTotaal;
+    const zorgverlofKorting = totals.zorgverlofUren - totals.zorgverlofBetaaldUren;
+    totals.totaalUitbetalen = (totals.netto - zorgverlofKorting) + totals.reistijdUren + totals.toeslagUrenTotaal;
     return totals;
+}
+
+// Bereken jaarlijkse opgenomen TVT-uren (max. 56 uur/jaar; >56u = waarschuwing + betaald verlof werkgever)
+function calculateYearlyTvtSummary(entriesSource, targetYear) {
+    const yearStr = String(targetYear);
+    let opgenomenTotaal = 0;
+
+    (entriesSource || []).forEach(entry => {
+        if (!entry.datum || !entry.datum.startsWith(yearStr)) return;
+        if (normalizeEntryType(entry.type) === 'tvt') {
+            opgenomenTotaal += calculateEntryHours(entry).netto;
+        }
+    });
+
+    const opgenomenTotMax = Math.min(TVT_JAAR_MAX, opgenomenTotaal);
+    const bovenMaxWerkgever = Math.max(0, opgenomenTotaal - TVT_JAAR_MAX);
+
+    return {
+        year: yearStr,
+        opgenomenTotaal,
+        opgenomenTotMax,
+        bovenMaxWerkgever,
+        overLimiet: opgenomenTotaal > TVT_JAAR_MAX
+    };
+}
+
+function getActiveYearForTvt() {
+    if (state.filterMonth && state.filterMonth !== 'ALL' && state.filterMonth.length >= 4) {
+        return state.filterMonth.substring(0, 4);
+    }
+    if (state.filterStartDate && state.filterStartDate.length >= 4) {
+        return state.filterStartDate.substring(0, 4);
+    }
+    if (state.entries.length > 0) {
+        const latest = [...state.entries].sort((a, b) => b.datum.localeCompare(a.datum))[0];
+        if (latest && latest.datum && latest.datum.length >= 4) return latest.datum.substring(0, 4);
+    }
+    return String(new Date().getFullYear());
 }
 
 // Render Month Filter Options
@@ -1542,9 +2120,21 @@ function populateMonthFilter() {
 }
 
 // Render Dashboard Statistics Cards
-function renderStatsCards(totals) {
+function renderStatsCards(totals, tvtJaar) {
     document.getElementById('statNetto').textContent = formatHours(totals.netto) + ' u';
+    const statNettoSub = document.getElementById('statNettoSub');
+    if (statNettoSub) {
+        statNettoSub.textContent = totals.verlofTotaalUren > 0
+            ? `Gewerkt: ${formatHours(totals.gewerktNetto)} u | Verlof/afw.: ${formatHours(totals.verlofTotaalUren)} u`
+            : '';
+    }
     document.getElementById('statNormaal').textContent = formatHours(totals.normaal) + ' u';
+    const statNormaalSub = document.getElementById('statNormaalSub');
+    if (statNormaalSub) {
+        statNormaalSub.textContent = totals.verlofTotaalUren > 0
+            ? `Incl. ${formatHours(totals.verlofTotaalUren)} u verlof/ADV/TVT/ziek`
+            : '';
+    }
     document.getElementById('statVerschoven').textContent = formatHours(totals.verschoven) + ' u';
     document.getElementById('statOverwerk40').textContent = formatHours(totals.overwerk40) + ' u';
     document.getElementById('statOverwerk50').textContent = formatHours(totals.overwerk50) + ' u';
@@ -1554,6 +2144,130 @@ function renderStatsCards(totals) {
 
     const statToeslagGewerktEl = document.getElementById('statToeslagGewerkt');
     if (statToeslagGewerktEl) statToeslagGewerktEl.textContent = formatHours(totals.toeslagGewerktUren) + ' u';
+
+    // Verlof, ADV, TVT & Ziekte kaarten
+    const dagLabel = (d) => d === 1 ? '1 dag' : `${d} dagen`;
+    const elVerlof = document.getElementById('statVerlof');
+    if (elVerlof) elVerlof.textContent = formatHours(totals.verlofUren) + ' u';
+    const elVerlofD = document.getElementById('statVerlofDagen');
+    if (elVerlofD) elVerlofD.textContent = `${dagLabel(totals.verlofDagen)} (08:00–16:00)`;
+
+    const elAdv = document.getElementById('statAdv');
+    if (elAdv) elAdv.textContent = formatHours(totals.advUren) + ' u';
+    const elAdvD = document.getElementById('statAdvDagen');
+    if (elAdvD) elAdvD.textContent = `${dagLabel(totals.advDagen)} (08:00–16:00)`;
+
+    const elTvt = document.getElementById('statTvt');
+    if (elTvt) elTvt.textContent = formatHours(totals.tvtUren) + ' u';
+    const elTvtInfo = document.getElementById('statTvtJaarInfo');
+    const elTvtBar = document.getElementById('tvtProgressBar');
+    if (tvtJaar && elTvtInfo) {
+        if (tvtJaar.overLimiet) {
+            elTvtInfo.innerHTML = `<strong style="color:#b91c1c;">⚠️ Jaar ${tvtJaar.year}: ${formatHours(tvtJaar.opgenomenTotaal)} / ${TVT_JAAR_MAX} u opgenomen (+${formatHours(tvtJaar.bovenMaxWerkgever)} u betaald verlof werkgever)</strong>`;
+        } else {
+            elTvtInfo.textContent = `Jaar ${tvtJaar.year}: ${formatHours(tvtJaar.opgenomenTotaal)} / ${TVT_JAAR_MAX} u opgenomen (${dagLabel(totals.tvtDagen)} in periode)`;
+        }
+        if (elTvtBar) {
+            const pct = Math.min(100, Math.round((tvtJaar.opgenomenTotMax / TVT_JAAR_MAX) * 100));
+            elTvtBar.style.width = `${pct}%`;
+            elTvtBar.style.background = tvtJaar.overLimiet ? '#b91c1c' : '#b45309';
+        }
+    }
+
+    const elZiek = document.getElementById('statZiek');
+    if (elZiek) elZiek.textContent = formatHours(totals.ziekUren) + ' u';
+    const elZiekD = document.getElementById('statZiekDagen');
+    if (elZiekD) elZiekD.textContent = `${dagLabel(totals.ziekDagen)} (08:00–16:00)`;
+
+    const elZorg = document.getElementById('statZorgverlof');
+    if (elZorg) elZorg.textContent = formatHours(totals.zorgverlofUren) + ' u';
+    const elZorgD = document.getElementById('statZorgverlofDagen');
+    if (elZorgD) elZorgD.textContent = `${dagLabel(totals.zorgverlofDagen)} • betaald 70%: ${formatHours(totals.zorgverlofBetaaldUren)} u`;
+
+    const elTot = document.getElementById('statVerlofTotaal');
+    if (elTot) elTot.textContent = formatHours(totals.verlofTotaalUren) + ' u';
+    const elTotSub = document.getElementById('statVerlofTotaalSub');
+    if (elTotSub) {
+        const zorgTxt = totals.zorgverlofUren > 0 ? ` (waarvan ${formatHours(totals.zorgverlofUren)} u à 70%)` : ' (betaald 100%)';
+        elTotSub.textContent = `${dagLabel(totals.verlofTotaalDagen)} totaal${zorgTxt}`;
+    }
+
+    renderKnhOverview(totals);
+}
+
+function renderKnhOverview(totals) {
+    const elReg = document.getElementById('statKnhGeregistreerd');
+    const elWerk = document.getElementById('statKnhWerkelijk');
+    const elVerschil = document.getElementById('statKnhVerschil');
+    const elVerschilSub = document.getElementById('statKnhVerschilSub');
+    const elDagen = document.getElementById('statKnhDagen');
+    const elGem = document.getElementById('statKnhGemiddeld');
+
+    if (elReg) elReg.textContent = formatHours(totals.gewerktNetto) + ' u';
+    if (elWerk) elWerk.textContent = formatHours(totals.werkelijkGewerktNetto) + ' u';
+    if (elVerschil) {
+        const sign = totals.klaarNaarHuisTotaal > 0 ? '+' : '';
+        elVerschil.textContent = `${sign}${formatHours(totals.klaarNaarHuisTotaal)} u`;
+    }
+    if (elVerschilSub) {
+        const pct = totals.gewerktNetto > 0 ? ((totals.klaarNaarHuisTotaal / totals.gewerktNetto) * 100).toFixed(1).replace('.', ',') : '0,0';
+        elVerschilSub.textContent = totals.klaarNaarHuisTotaal >= 0
+            ? `${pct}% minder gewerkt dan betaald`
+            : `${pct}% (meer gewerkt dan betaald)`;
+    }
+    if (elDagen) elDagen.textContent = String(totals.klaarNaarHuisDagen);
+    if (elGem) {
+        const gem = totals.klaarNaarHuisDagen > 0 ? (totals.klaarNaarHuisTotaal / totals.klaarNaarHuisDagen) : 0;
+        elGem.textContent = `Gem. ${formatHours(gem)} u per KNH-dag`;
+    }
+
+    // Maandelijks verloop over alle geregistreerde maanden
+    const monthlyWrapper = document.getElementById('knhMonthlyWrapper');
+    const monthlyBody = document.getElementById('knhMonthlyBody');
+    if (!monthlyWrapper || !monthlyBody) return;
+
+    const byMonth = {};
+    let hasAnyKnh = false;
+    state.entries.forEach(entry => {
+        if (!entry.datum || entry.datum.length < 7) return;
+        const type = normalizeEntryType(entry.type);
+        if (isLeaveType(type)) return;
+        const ym = entry.datum.substring(0, 7);
+        if (!byMonth[ym]) byMonth[ym] = { reg: 0, werk: 0, verschil: 0, dagen: 0 };
+        const calc = calculateEntryHours(entry);
+        byMonth[ym].reg += calc.netto;
+        byMonth[ym].werk += calc.hasWerkelijkeTijd ? calc.werkelijkNetto : calc.netto;
+        if (calc.hasWerkelijkeTijd) {
+            hasAnyKnh = true;
+            byMonth[ym].verschil += calc.klaarNaarHuisUren;
+            byMonth[ym].dagen += 1;
+        }
+    });
+
+    if (!hasAnyKnh) {
+        monthlyWrapper.classList.add('hidden');
+        return;
+    }
+
+    monthlyWrapper.classList.remove('hidden');
+    const monthNamesNL = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
+    const sortedMonths = Object.keys(byMonth).sort().reverse();
+    monthlyBody.innerHTML = sortedMonths.map(ym => {
+        const d = byMonth[ym];
+        const [y, m] = ym.split('-').map(Number);
+        const pct = d.reg > 0 ? ((d.verschil / d.reg) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const sign = d.verschil > 0 ? '+' : '';
+        return `
+            <tr>
+                <td class="font-semibold">${monthNamesNL[m - 1]} ${y}</td>
+                <td>${formatHours(d.reg)} u</td>
+                <td>${formatHours(d.werk)} u</td>
+                <td class="font-bold" style="color:${d.verschil > 0 ? '#15803d' : '#000000'};">${sign}${formatHours(d.verschil)} u</td>
+                <td>${pct}%</td>
+                <td>${d.dagen} ${d.dagen === 1 ? 'dag' : 'dagen'}</td>
+            </tr>
+        `;
+    }).join('');
 }
 
 // Render Data Table
@@ -1580,24 +2294,37 @@ function renderTable(entriesList) {
 
     let html = '';
     entriesList.forEach(entry => {
+        const type = normalizeEntryType(entry.type);
+        const typeMeta = ENTRY_TYPE_META[type];
+        const isLeave = isLeaveType(type);
         const calc = calculateEntryHours(entry);
-        const holidayBadge = calc.isFeestdag 
+        const typeBadge = isLeave
+            ? `<span class="badge ${typeMeta.badgeClass}">${typeMeta.short.toUpperCase()}</span>`
+            : '';
+        const holidayBadge = !isLeave && calc.isFeestdag 
             ? `<span class="badge badge-holiday" title="${calc.feestdagNaam}">Feestdag</span>` 
-            : (calc.isWeekend ? `<span class="badge badge-weekend">Weekend</span>` : '');
+            : (!isLeave && calc.isWeekend ? `<span class="badge badge-weekend">Weekend</span>` : '');
 
-        const pauzeTijdDisplay = entry.pauze > 0 ? `${formatTime24(entry.pauzetijd || '12:00')} (${entry.pauze}m)` : '0 min';
+        const pauzeTijdDisplay = isLeave ? '-' : (entry.pauze > 0 ? `${formatTime24(entry.pauzetijd || '12:00')} (${entry.pauze}m)` : '0 min');
         const reistijdDisplay = calc.reistijdUren > 0 ? `${formatHours(calc.reistijdUren)} u (${calc.reistijdPerc}%)` : '-';
+        const tijdDisplay = isLeave ? '08:00 - 16:00' : `${formatTime24(entry.begintijd)} - ${formatTime24(entry.eindtijd)}`;
+        const knhTijdSub = (state.knhUnlocked && calc.hasWerkelijkeTijd)
+            ? `<div class="text-xs" style="color:#15803d; font-weight:600;">🏠 ${formatTime24(entry.werkelijkeBegintijd)} - ${formatTime24(entry.werkelijkeEindtijd)}</div>`
+            : '';
+        const knhNettoSub = (state.knhUnlocked && calc.hasWerkelijkeTijd)
+            ? `<div class="text-xs" style="color:#15803d;">Werk.: ${formatHours(calc.werkelijkNetto)} u (${calc.klaarNaarHuisUren >= 0 ? '-' : '+'}${formatHours(Math.abs(calc.klaarNaarHuisUren))} u)</div>`
+            : '';
 
         html += `
             <tr class="hover:bg-slate-50 transition-colors">
                 <td class="font-medium whitespace-nowrap">
                     ${formatDateNL(entry.datum)}
-                    ${holidayBadge}
+                    ${typeBadge}${holidayBadge}
                 </td>
-                <td class="font-mono text-xs">${formatTime24(entry.begintijd)} - ${formatTime24(entry.eindtijd)}</td>
+                <td class="font-mono text-xs">${tijdDisplay}${knhTijdSub}</td>
                 <td class="font-mono text-xs">${pauzeTijdDisplay}</td>
-                <td class="font-semibold">${formatHours(calc.netto)} u</td>
-                <td>${formatHours(calc.normaal)} u</td>
+                <td class="font-semibold">${formatHours(calc.netto)} u${knhNettoSub}</td>
+                <td>${type === 'zorgverlof' ? `<span title="8,00 u zorgverlof × 70% = 5,60 u betaald">${formatHours(calc.betaaldEquivalent)} u <small>(70%)</small></span>` : `${formatHours(calc.normaal)} u`}</td>
                 <td>${formatHours(calc.verschoven)} u</td>
                 <td>${formatHours(calc.overwerk40)} u</td>
                 <td>${formatHours(calc.overwerk50)} u</td>
@@ -1634,25 +2361,57 @@ function renderCharts(totals, entriesList) {
     const sortedAsc = [...entriesList].sort((a,b) => a.datum.localeCompare(b.datum)).slice(-14);
     const labels = sortedAsc.map(e => formatDateNL(e.datum));
     const normaalData = [];
+    const verlofData = [];
     const verschovenData = [];
     const overwerkData = [];
+    const werkelijkData = [];
+    let hasKnhInChart = false;
 
     sortedAsc.forEach(e => {
         const c = calculateEntryHours(e);
-        normaalData.push(c.normaal);
-        verschovenData.push(c.verschoven);
-        overwerkData.push(c.overwerk40 + c.overwerk50 + c.overwerk100);
+        if (c.isLeave) {
+            normaalData.push(0);
+            verlofData.push(c.netto);
+            verschovenData.push(0);
+            overwerkData.push(0);
+            werkelijkData.push(null);
+        } else {
+            normaalData.push(c.normaal);
+            verlofData.push(0);
+            verschovenData.push(c.verschoven);
+            overwerkData.push(c.overwerk40 + c.overwerk50 + c.overwerk100);
+            werkelijkData.push(c.hasWerkelijkeTijd ? c.werkelijkNetto : c.netto);
+            if (c.hasWerkelijkeTijd) hasKnhInChart = true;
+        }
     });
+
+    const datasets = [
+        { label: 'Normaal gewerkt (0%)', data: normaalData, backgroundColor: '#000000', order: 2 },
+        { label: 'Verlof / ADV / TVT / Ziek (0-70%)', data: verlofData, backgroundColor: '#3b82f6', order: 2 },
+        { label: 'Verschoven (30%)', data: verschovenData, backgroundColor: '#6b7280', order: 2 },
+        { label: 'Overwerk (40-100%)', data: overwerkData, backgroundColor: '#9ca3af', order: 2 }
+    ];
+    if (state.knhUnlocked && hasKnhInChart) {
+        datasets.push({
+            type: 'line',
+            label: 'Werkelijk gewerkt (Klaar-naar-huis)',
+            data: werkelijkData,
+            borderColor: '#15803d',
+            backgroundColor: '#15803d',
+            borderWidth: 2.5,
+            borderDash: [5, 3],
+            pointRadius: 4,
+            tension: 0.1,
+            fill: false,
+            order: 1
+        });
+    }
 
     state.weeklyChartInstance = new Chart(ctx2, {
         type: 'bar',
         data: {
             labels: labels,
-            datasets: [
-                { label: 'Normaal (0%)', data: normaalData, backgroundColor: '#000000' },
-                { label: 'Verschoven (30%)', data: verschovenData, backgroundColor: '#6b7280' },
-                { label: 'Overwerk (40-100%)', data: overwerkData, backgroundColor: '#9ca3af' }
-            ]
+            datasets: datasets
         },
         options: {
             responsive: true,
@@ -1702,10 +2461,82 @@ function checkReistijdUI() {
     }
 }
 
+function checkWerkelijkeUrenUI() {
+    const cb = document.getElementById('inputHasWerkelijkeTijd');
+    const hasWerk = cb ? cb.checked : false;
+    ['groupWerkelijkeBegin', 'groupWerkelijkeEind', 'groupWerkelijkePauze'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !hasWerk);
+    });
+}
+
 // Live Form Calculation Preview
 function updateFormPreview() {
+    const type = normalizeEntryType(document.getElementById('inputType') ? document.getElementById('inputType').value : 'werk');
+    const previewEl = document.getElementById('formPreviewBox');
+
+    if (isLeaveType(type)) {
+        const meta = ENTRY_TYPE_META[type];
+        const datum = document.getElementById('inputDatum').value;
+        const eindDatumEl = document.getElementById('inputEindDatum');
+        const eindDatum = (!state.editingId && eindDatumEl) ? eindDatumEl.value : '';
+        const skipEl = document.getElementById('inputSkipWeekendHoliday');
+        const skipNonWork = skipEl ? skipEl.checked : true;
+
+        if (eindDatum && datum && eindDatum < datum) {
+            previewEl.innerHTML = `<span style="color:#b91c1c; font-weight:700;">Let op: de einddatum (${formatDateNL(eindDatum)}) ligt vóór de begindatum (${formatDateNL(datum)}).</span>`;
+            return;
+        }
+
+        const dates = datum ? getLeaveDatesInRange(datum, eindDatum, skipNonWork) : [];
+        const aantalDagen = dates.length;
+        const totaalUren = aantalDagen * 8;
+        const yearStr = datum && datum.length >= 4 ? datum.substring(0, 4) : String(new Date().getFullYear());
+
+        if (eindDatum && eindDatum > datum && aantalDagen === 0) {
+            previewEl.innerHTML = `<span style="color:#b45309; font-weight:700;">Geen werkdagen in deze periode (alleen weekend/feestdagen). Vink eventueel 'Weekenden &amp; feestdagen overslaan' uit.</span>`;
+            return;
+        }
+
+        let extra = '';
+        if (type === 'tvt') {
+            const tvtJaar = calculateYearlyTvtSummary(state.entries, yearStr);
+            const nieuwTotaal = tvtJaar.opgenomenTotaal + totaalUren;
+            if (nieuwTotaal > TVT_JAAR_MAX) {
+                extra = ` | <strong style="color:#b91c1c;">⚠️ Let op: over ${TVT_JAAR_MAX}u/jaar grens (${formatHours(nieuwTotaal)} u, +${formatHours(nieuwTotaal - TVT_JAAR_MAX)} u betaald verlof werkgever)!</strong>`;
+            } else {
+                extra = ` | TVT ${yearStr}: ${formatHours(tvtJaar.opgenomenTotaal)} &rarr; ${formatHours(nieuwTotaal)} / ${TVT_JAAR_MAX} u opgenomen`;
+            }
+        }
+
+        const periodeTekst = (aantalDagen > 1)
+            ? `<strong>${aantalDagen} dagen</strong> (${formatDateNL(dates[0])} t/m ${formatDateNL(dates[dates.length - 1])}) &times; 08:00 - 16:00`
+            : `<strong>08:00 - 16:00</strong>`;
+
+        const payFactor = meta.payFactor || 1.0;
+        const betaaldUren = totaalUren * payFactor;
+        const betaalLabel = payFactor < 1.0
+            ? `(uitbetaald tegen <strong>70% = ${formatHours(betaaldUren)} u</strong>)`
+            : `(betaald als normale uren, 0% toeslag)`;
+        const rechtsLabel = payFactor < 1.0
+            ? `Zorgverlof (70%): <strong>${formatHours(totaalUren)}u</strong> &rarr; betaald: <strong>${formatHours(betaaldUren)}u</strong>`
+            : `Normaal: <strong>${formatHours(totaalUren)}u</strong>${extra}`;
+
+        previewEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                    <span class="badge ${meta.badgeClass}" style="margin-left:0; margin-right:6px;">${meta.label.toUpperCase()}</span>
+                    ${periodeTekst}: <span class="text-sm font-bold">${formatHours(totaalUren)} uur</span> ${betaalLabel}
+                </div>
+                <div>${rechtsLabel}</div>
+            </div>
+        `;
+        return;
+    }
+
     checkHolidayUI(false);
     checkReistijdUI();
+    checkWerkelijkeUrenUI();
     const datum = document.getElementById('inputDatum').value;
     const begintijd = document.getElementById('inputBegintijd').value;
     const eindtijd = document.getElementById('inputEindtijd').value;
@@ -1720,7 +2551,11 @@ function updateFormPreview() {
     const isChauffeur = document.getElementById('inputIsChauffeur').checked;
     const reistijd30MinRegel = document.getElementById('inputReistijd30MinRegel').checked;
 
-    const previewEl = document.getElementById('formPreviewBox');
+    const hasWerkelijkeTijd = document.getElementById('inputHasWerkelijkeTijd') ? document.getElementById('inputHasWerkelijkeTijd').checked : false;
+    const werkelijkeBegintijd = formatTime24((document.getElementById('inputWerkelijkeBegintijd') && document.getElementById('inputWerkelijkeBegintijd').value) || begintijd);
+    const werkelijkeEindtijd = formatTime24((document.getElementById('inputWerkelijkeEindtijd') && document.getElementById('inputWerkelijkeEindtijd').value) || eindtijd);
+    const werkelijkePauze = parseInt((document.getElementById('inputWerkelijkePauze') && document.getElementById('inputWerkelijkePauze').value) || '0', 10) || 0;
+
     if (!begintijd || !eindtijd) {
         previewEl.innerHTML = '<span class="text-slate-500">Vul begintijd en eindtijd in voor live urenberekening.</span>';
         return;
@@ -1740,7 +2575,11 @@ function updateFormPreview() {
         hasReistijd,
         reistijdMinuten,
         isChauffeur,
-        reistijd30MinRegel
+        reistijd30MinRegel,
+        hasWerkelijkeTijd,
+        werkelijkeBegintijd,
+        werkelijkeEindtijd,
+        werkelijkePauze
     });
 
     let details = [];
@@ -1750,6 +2589,10 @@ function updateFormPreview() {
     if (calc.overwerk50 > 0) details.push(`<span>Overwerk (50%): <strong>${formatHours(calc.overwerk50)}u</strong></span>`);
     if (calc.overwerk100 > 0) details.push(`<span>Overwerk/Feestdag (100%): <strong>${formatHours(calc.overwerk100)}u</strong></span>`);
     if (calc.reistijdUren > 0) details.push(`<span>Reistijd (${calc.reistijdPerc}%): <strong>${formatHours(calc.reistijdUren)}u</strong></span>`);
+    if (calc.hasWerkelijkeTijd) {
+        const diffSign = calc.klaarNaarHuisUren >= 0 ? '+' : '';
+        details.push(`<span style="color:#15803d;">🏠 Werkelijk: <strong>${formatHours(calc.werkelijkNetto)}u</strong> (KNH: <strong>${diffSign}${formatHours(calc.klaarNaarHuisUren)}u</strong>)</span>`);
+    }
 
     let holidayInfo = calc.isFeestdag ? ` <span class="badge badge-holiday">Feestdag: ${calc.feestdagNaam}</span>` : '';
     let pauzeInfo = pauze > 0 ? ` (Pauze: ${tPauze24} - ${pauze}m)` : ' (Geen pauze)';
@@ -1771,28 +2614,36 @@ function updateFormPreview() {
 function handleFormSubmit(e) {
     e.preventDefault();
 
+    const type = normalizeEntryType(document.getElementById('inputType') ? document.getElementById('inputType').value : 'werk');
+    const isLeave = isLeaveType(type);
     const datum = document.getElementById('inputDatum').value;
-    const begintijd = formatTime24(document.getElementById('inputBegintijd').value);
-    const eindtijd = formatTime24(document.getElementById('inputEindtijd').value);
-    const pauzetijd = formatTime24(document.getElementById('inputPauzetijd').value || '12:00');
-    const pauze = parseInt(document.getElementById('inputPauze').value, 10) || 0;
-    const directeWerkzaamheden = document.getElementById('inputDirecteWerkzaamheden').checked;
+    const begintijd = isLeave ? '08:00' : formatTime24(document.getElementById('inputBegintijd').value);
+    const eindtijd = isLeave ? '16:00' : formatTime24(document.getElementById('inputEindtijd').value);
+    const pauzetijd = isLeave ? '12:00' : formatTime24(document.getElementById('inputPauzetijd').value || '12:00');
+    const pauze = isLeave ? 0 : (parseInt(document.getElementById('inputPauze').value, 10) || 0);
+    const directeWerkzaamheden = isLeave ? false : document.getElementById('inputDirecteWerkzaamheden').checked;
     const feestdagCheckbox = document.getElementById('inputFeestdagAlsZondag');
-    const feestdagAlsZondag = feestdagCheckbox ? feestdagCheckbox.checked : true;
+    const feestdagAlsZondag = isLeave ? false : (feestdagCheckbox ? feestdagCheckbox.checked : true);
 
-    const hasReistijd = document.getElementById('inputHasReistijd').checked;
-    const reistijdMinuten = parseInt(document.getElementById('inputReistijdMinuten').value, 10) || 0;
-    const isChauffeur = document.getElementById('inputIsChauffeur').checked;
-    const reistijd30MinRegel = document.getElementById('inputReistijd30MinRegel').checked;
+    const hasReistijd = isLeave ? false : document.getElementById('inputHasReistijd').checked;
+    const reistijdMinuten = isLeave ? 0 : (parseInt(document.getElementById('inputReistijdMinuten').value, 10) || 0);
+    const isChauffeur = isLeave ? false : document.getElementById('inputIsChauffeur').checked;
+    const reistijd30MinRegel = isLeave ? false : document.getElementById('inputReistijd30MinRegel').checked;
+
+    const hasWerkelijkeTijd = isLeave ? false : (document.getElementById('inputHasWerkelijkeTijd') ? document.getElementById('inputHasWerkelijkeTijd').checked : false);
+    const werkelijkeBegintijd = hasWerkelijkeTijd ? formatTime24(document.getElementById('inputWerkelijkeBegintijd').value || begintijd) : '';
+    const werkelijkeEindtijd = hasWerkelijkeTijd ? formatTime24(document.getElementById('inputWerkelijkeEindtijd').value || eindtijd) : '';
+    const werkelijkePauze = hasWerkelijkeTijd ? (parseInt(document.getElementById('inputWerkelijkePauze').value, 10) || 0) : 0;
 
     const omschrijving = document.getElementById('inputOmschrijving').value.trim();
 
-    if (!datum || !begintijd || !eindtijd) {
+    if (!datum || (!isLeave && (!begintijd || !eindtijd))) {
         alert('Vul a.u.b. een datum, begintijd en eindtijd in.');
         return;
     }
 
     const entryData = {
+        type,
         datum,
         begintijd,
         eindtijd,
@@ -1804,6 +2655,10 @@ function handleFormSubmit(e) {
         reistijdMinuten,
         isChauffeur,
         reistijd30MinRegel,
+        hasWerkelijkeTijd,
+        werkelijkeBegintijd,
+        werkelijkeEindtijd,
+        werkelijkePauze,
         omschrijving
     };
 
@@ -1815,6 +2670,28 @@ function handleFormSubmit(e) {
         state.editingId = null;
         document.getElementById('btnSubmitForm').textContent = 'Invoer Opslaan';
         document.getElementById('btnCancelEdit').classList.add('hidden');
+    } else if (isLeave) {
+        const eindDatumEl = document.getElementById('inputEindDatum');
+        const eindDatum = eindDatumEl ? eindDatumEl.value : '';
+        if (eindDatum && eindDatum < datum) {
+            alert('De einddatum (t/m) mag niet vóór de begindatum liggen.');
+            return;
+        }
+        const skipEl = document.getElementById('inputSkipWeekendHoliday');
+        const skipNonWork = skipEl ? skipEl.checked : true;
+        const dates = getLeaveDatesInRange(datum, eindDatum, skipNonWork);
+        if (dates.length === 0) {
+            alert('Geen werkdagen gevonden in deze periode (alleen weekenden of feestdagen). Vink eventueel "Weekenden & feestdagen overslaan" uit.');
+            return;
+        }
+        const baseId = Date.now();
+        dates.forEach((dStr, idx) => {
+            state.entries.push({
+                id: (baseId + idx).toString(),
+                ...entryData,
+                datum: dStr
+            });
+        });
     } else {
         const newEntry = {
             id: Date.now().toString(),
@@ -1833,24 +2710,40 @@ function editEntry(id) {
     if (!entry) return;
 
     state.editingId = id;
+    const type = normalizeEntryType(entry.type);
     document.getElementById('inputDatum').value = entry.datum;
-    document.getElementById('inputBegintijd').value = formatTime24(entry.begintijd);
-    document.getElementById('inputEindtijd').value = formatTime24(entry.eindtijd);
-    document.getElementById('inputPauzetijd').value = formatTime24(entry.pauzetijd || '12:00');
-    document.getElementById('inputPauze').value = entry.pauze || 0;
-    document.getElementById('inputDirecteWerkzaamheden').checked = entry.directeWerkzaamheden !== false;
-    const feestdagCheckbox = document.getElementById('inputFeestdagAlsZondag');
-    if (feestdagCheckbox) feestdagCheckbox.checked = entry.feestdagAlsZondag !== false;
+    setEntryType(type);
+    if (!isLeaveType(type)) {
+        document.getElementById('inputBegintijd').value = formatTime24(entry.begintijd);
+        document.getElementById('inputEindtijd').value = formatTime24(entry.eindtijd);
+        document.getElementById('inputPauzetijd').value = formatTime24(entry.pauzetijd || '12:00');
+        document.getElementById('inputPauze').value = entry.pauze || 0;
+        document.getElementById('inputDirecteWerkzaamheden').checked = entry.directeWerkzaamheden !== false;
+        const feestdagCheckbox = document.getElementById('inputFeestdagAlsZondag');
+        if (feestdagCheckbox) feestdagCheckbox.checked = entry.feestdagAlsZondag !== false;
 
-    document.getElementById('inputHasReistijd').checked = entry.hasReistijd === true;
-    document.getElementById('inputReistijdMinuten').value = entry.reistijdMinuten || 60;
-    document.getElementById('inputIsChauffeur').checked = entry.isChauffeur !== false;
-    document.getElementById('inputReistijd30MinRegel').checked = entry.reistijd30MinRegel === true;
+        document.getElementById('inputHasReistijd').checked = entry.hasReistijd === true;
+        document.getElementById('inputReistijdMinuten').value = entry.reistijdMinuten || 60;
+        document.getElementById('inputIsChauffeur').checked = entry.isChauffeur !== false;
+        document.getElementById('inputReistijd30MinRegel').checked = entry.reistijd30MinRegel === true;
+
+        const cbWerk = document.getElementById('inputHasWerkelijkeTijd');
+        if (cbWerk) cbWerk.checked = entry.hasWerkelijkeTijd === true;
+        const wbEl = document.getElementById('inputWerkelijkeBegintijd');
+        if (wbEl) wbEl.value = formatTime24(entry.werkelijkeBegintijd || entry.begintijd || '08:00');
+        const weEl = document.getElementById('inputWerkelijkeEindtijd');
+        if (weEl) weEl.value = formatTime24(entry.werkelijkeEindtijd || '14:00');
+        const wpEl = document.getElementById('inputWerkelijkePauze');
+        if (wpEl) wpEl.value = String(entry.werkelijkePauze || 0);
+    }
 
     document.getElementById('inputOmschrijving').value = entry.omschrijving || '';
 
-    checkHolidayUI(false);
-    checkReistijdUI();
+    if (!isLeaveType(type)) {
+        checkHolidayUI(false);
+        checkReistijdUI();
+        checkWerkelijkeUrenUI();
+    }
     document.getElementById('btnSubmitForm').textContent = 'Wijziging Opslaan';
     document.getElementById('btnCancelEdit').classList.remove('hidden');
 
@@ -1889,9 +2782,24 @@ function resetForm() {
     document.getElementById('inputIsChauffeur').checked = true;
     document.getElementById('inputReistijd30MinRegel').checked = false;
 
+    const cbWerk = document.getElementById('inputHasWerkelijkeTijd');
+    if (cbWerk) cbWerk.checked = false;
+    const wbEl = document.getElementById('inputWerkelijkeBegintijd');
+    if (wbEl) wbEl.value = '08:00';
+    const weEl = document.getElementById('inputWerkelijkeEindtijd');
+    if (weEl) weEl.value = '14:00';
+    const wpEl = document.getElementById('inputWerkelijkePauze');
+    if (wpEl) wpEl.value = '0';
+
     document.getElementById('inputOmschrijving').value = '';
+    const eindDatumEl = document.getElementById('inputEindDatum');
+    if (eindDatumEl) eindDatumEl.value = '';
+    const skipEl = document.getElementById('inputSkipWeekendHoliday');
+    if (skipEl) skipEl.checked = true;
+    setEntryType('werk');
     checkHolidayUI(true);
     checkReistijdUI();
+    checkWerkelijkeUrenUI();
     updateFormPreview();
 }
 
@@ -1911,22 +2819,30 @@ function handleCsvUpload(file) {
             const parsed = [];
             results.data.forEach((row, idx) => {
                 const datum = row['Datum'] || row['datum'] || row['Date'] || '';
-                const begintijd = row['Begintijd'] || row['begintijd'] || row['Start'] || row['Begin'] || '';
-                const eindtijd = row['Eindtijd'] || row['eindtijd'] || row['End'] || row['Eind'] || '';
+                const typeRaw = row['Type'] || row['type'] || row['Soort'] || row['soort'] || 'werk';
+                const type = normalizeEntryType(typeRaw);
+                const isLeave = isLeaveType(type);
+                const begintijd = isLeave ? '08:00' : (row['Begintijd'] || row['begintijd'] || row['Start'] || row['Begin'] || '');
+                const eindtijd = isLeave ? '16:00' : (row['Eindtijd'] || row['eindtijd'] || row['End'] || row['Eind'] || '');
                 const pauzetijd = row['PauzeTijd'] || row['pauzetijd'] || row['PauzeTijdstip'] || '12:00';
-                const pauze = row['Pauze'] || row['pauze'] || row['Pauze (minuten)'] || 0;
+                const pauze = isLeave ? 0 : (row['Pauze'] || row['pauze'] || row['Pauze (minuten)'] || 0);
                 const directeStr = String(row['DirecteWerkzaamheden'] || row['Direct'] || row['direct'] || 'Ja').toLowerCase();
-                const directeWerkzaamheden = ['ja', 'true', '1', 'yes'].includes(directeStr);
+                const directeWerkzaamheden = isLeave ? false : ['ja', 'true', '1', 'yes'].includes(directeStr);
                 const feestdagAlsZondagStr = String(row['FeestdagAlsZondag'] || row['feestdagAlsZondag'] || row['Feestdag als zondag'] || 'Ja').toLowerCase();
-                const feestdagAlsZondag = !['nee', 'false', '0', 'no'].includes(feestdagAlsZondagStr);
+                const feestdagAlsZondag = isLeave ? false : !['nee', 'false', '0', 'no'].includes(feestdagAlsZondagStr);
                 const omschrijving = row['Omschrijving'] || row['omschrijving'] || row['Note'] || row['Opmerking'] || '';
 
-                const hasReistijd = ['ja', 'true', '1', 'yes'].includes(String(row['ReistijdToevoegen'] || row['Reistijd (ja/nee)'] || row['HasReistijd'] || 'Nee').toLowerCase());
-                const reistijdMinuten = parseInt(row['ReistijdMinuten'] || row['Reistijd (minuten)'] || row['Reistijd'] || 0, 10) || 0;
-                const isChauffeur = !['nee', 'false', '0', 'no'].includes(String(row['IsChauffeur'] || row['Chauffeur'] || 'Ja').toLowerCase());
-                const reistijd30MinRegel = ['ja', 'true', '1', 'yes'].includes(String(row['Reistijd30MinRegel'] || row['30MinRegel'] || 'Nee').toLowerCase());
+                const hasReistijd = isLeave ? false : ['ja', 'true', '1', 'yes'].includes(String(row['ReistijdToevoegen'] || row['Reistijd (ja/nee)'] || row['HasReistijd'] || 'Nee').toLowerCase());
+                const reistijdMinuten = isLeave ? 0 : (parseInt(row['ReistijdMinuten'] || row['Reistijd (minuten)'] || row['Reistijd'] || 0, 10) || 0);
+                const isChauffeur = isLeave ? false : !['nee', 'false', '0', 'no'].includes(String(row['IsChauffeur'] || row['Chauffeur'] || 'Ja').toLowerCase());
+                const reistijd30MinRegel = isLeave ? false : ['ja', 'true', '1', 'yes'].includes(String(row['Reistijd30MinRegel'] || row['30MinRegel'] || 'Nee').toLowerCase());
 
-                if (datum && begintijd && eindtijd) {
+                const hasWerkelijkeTijd = isLeave ? false : ['ja', 'true', '1', 'yes'].includes(String(row['WerkelijkeUrenAfwijkend'] || row['HasWerkelijkeTijd'] || 'Nee').toLowerCase());
+                const werkelijkeBegintijd = hasWerkelijkeTijd ? formatTime24(row['WerkelijkeBegintijd'] || begintijd) : '';
+                const werkelijkeEindtijd = hasWerkelijkeTijd ? formatTime24(row['WerkelijkeEindtijd'] || eindtijd) : '';
+                const werkelijkePauze = hasWerkelijkeTijd ? (parseInt(row['WerkelijkePauze (minuten)'] || row['WerkelijkePauze'] || 0, 10) || 0) : 0;
+
+                if (datum && (isLeave || (begintijd && eindtijd))) {
                     let stdDatum = datum.trim();
                     if (stdDatum.includes('/')) {
                         const parts = stdDatum.split('/');
@@ -1939,6 +2855,7 @@ function handleCsvUpload(file) {
 
                     parsed.push({
                         id: (Date.now() + idx).toString(),
+                        type,
                         datum: stdDatum,
                         begintijd: formatTime24(begintijd),
                         eindtijd: formatTime24(eindtijd),
@@ -1950,6 +2867,10 @@ function handleCsvUpload(file) {
                         reistijdMinuten,
                         isChauffeur,
                         reistijd30MinRegel,
+                        hasWerkelijkeTijd,
+                        werkelijkeBegintijd,
+                        werkelijkeEindtijd,
+                        werkelijkePauze,
                         omschrijving: omschrijving.trim()
                     });
                 }
@@ -1979,20 +2900,32 @@ function exportCsv() {
         return;
     }
 
-    const dataToExport = state.entries.map(e => ({
-        Datum: e.datum,
-        Begintijd: formatTime24(e.begintijd),
-        Eindtijd: formatTime24(e.eindtijd),
-        PauzeTijd: formatTime24(e.pauzetijd || '12:00'),
-        'Pauze (minuten)': e.pauze || 0,
-        DirecteWerkzaamheden: e.directeWerkzaamheden !== false ? 'Ja' : 'Nee',
-        FeestdagAlsZondag: e.feestdagAlsZondag !== false ? 'Ja' : 'Nee',
-        ReistijdToevoegen: e.hasReistijd ? 'Ja' : 'Nee',
-        'Reistijd (minuten)': e.hasReistijd ? (e.reistijdMinuten || 0) : 0,
-        Chauffeur: e.isChauffeur !== false ? 'Ja' : 'Nee',
-        '30MinRegel': e.reistijd30MinRegel ? 'Ja' : 'Nee',
-        Omschrijving: e.omschrijving || ''
-    }));
+    const dataToExport = state.entries.map(e => {
+        const type = normalizeEntryType(e.type);
+        const isLeave = isLeaveType(type);
+        const row = {
+            Datum: e.datum,
+            Type: ENTRY_TYPE_META[type].label,
+            Begintijd: isLeave ? '08:00' : formatTime24(e.begintijd),
+            Eindtijd: isLeave ? '16:00' : formatTime24(e.eindtijd),
+            PauzeTijd: isLeave ? '' : formatTime24(e.pauzetijd || '12:00'),
+            'Pauze (minuten)': isLeave ? 0 : (e.pauze || 0),
+            DirecteWerkzaamheden: isLeave ? 'Nee' : (e.directeWerkzaamheden !== false ? 'Ja' : 'Nee'),
+            FeestdagAlsZondag: isLeave ? 'Nee' : (e.feestdagAlsZondag !== false ? 'Ja' : 'Nee'),
+            ReistijdToevoegen: !isLeave && e.hasReistijd ? 'Ja' : 'Nee',
+            'Reistijd (minuten)': !isLeave && e.hasReistijd ? (e.reistijdMinuten || 0) : 0,
+            Chauffeur: !isLeave && e.isChauffeur !== false ? 'Ja' : 'Nee',
+            '30MinRegel': !isLeave && e.reistijd30MinRegel ? 'Ja' : 'Nee',
+            Omschrijving: e.omschrijving || ''
+        };
+        if (state.knhUnlocked) {
+            row.WerkelijkeUrenAfwijkend = !isLeave && e.hasWerkelijkeTijd ? 'Ja' : 'Nee';
+            row.WerkelijkeBegintijd = !isLeave && e.hasWerkelijkeTijd ? formatTime24(e.werkelijkeBegintijd) : '';
+            row.WerkelijkeEindtijd = !isLeave && e.hasWerkelijkeTijd ? formatTime24(e.werkelijkeEindtijd) : '';
+            row['WerkelijkePauze (minuten)'] = !isLeave && e.hasWerkelijkeTijd ? (e.werkelijkePauze || 0) : 0;
+        }
+        return row;
+    });
 
     const delimiter = state.exportDelimiter;
     const csvContent = Papa.unparse(dataToExport, {
@@ -2055,18 +2988,23 @@ function triggerPrintReport() {
     printEntries.sort((a, b) => a.datum.localeCompare(b.datum));
 
     const totals = calculateTotals(printEntries);
+    const printYear = (period !== 'ALL' && period.length >= 4) ? period.substring(0, 4) : getActiveYearForTvt();
+    const tvtJaar = calculateYearlyTvtSummary(state.entries, printYear);
     const printContainer = document.getElementById('printableArea');
 
     let rowsHtml = '';
     printEntries.forEach(entry => {
+        const type = normalizeEntryType(entry.type);
+        const isLeave = isLeaveType(type);
         const calc = calculateEntryHours(entry);
-        const pauzeTijdDisplay = entry.pauze > 0 ? `${formatTime24(entry.pauzetijd || '12:00')} (${entry.pauze}m)` : '0m';
+        const pauzeTijdDisplay = isLeave ? '-' : (entry.pauze > 0 ? `${formatTime24(entry.pauzetijd || '12:00')} (${entry.pauze}m)` : '0m');
         const reistijdDisplay = calc.reistijdUren > 0 ? `${formatHours(calc.reistijdUren)} u (${calc.reistijdPerc}%)` : '-';
+        const typeTag = isLeave ? ` <strong>[${ENTRY_TYPE_META[type].short.toUpperCase()}]</strong>` : '';
 
         rowsHtml += `
             <tr>
-                <td>${formatDateNL(entry.datum)}</td>
-                <td>${formatTime24(entry.begintijd)} - ${formatTime24(entry.eindtijd)}</td>
+                <td>${formatDateNL(entry.datum)}${typeTag}</td>
+                <td>${isLeave ? '08:00 - 16:00' : `${formatTime24(entry.begintijd)} - ${formatTime24(entry.eindtijd)}`}</td>
                 <td>${pauzeTijdDisplay}</td>
                 <td><strong>${formatHours(calc.netto)} u</strong></td>
                 <td>${formatHours(calc.normaal)} u</td>
@@ -2099,7 +3037,10 @@ function triggerPrintReport() {
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td style="padding: 6px;">Normale Uren (Dagrooster max 8h)</td><td style="padding: 6px;">0%</td><td style="padding: 6px; text-align: right;">${formatHours(totals.normaal)} u</td></tr>
+                    <tr><td style="padding: 6px;">Normale Uren (Dagrooster max 8h, incl. 100% verlof/afwezig)</td><td style="padding: 6px;">0%</td><td style="padding: 6px; text-align: right;">${formatHours(totals.normaal)} u</td></tr>
+                    <tr><td style="padding: 6px;">&nbsp;&nbsp;&bull; Waarvan Verlof / ADV / TVT / Ziekte (100%)</td><td style="padding: 6px;">0%</td><td style="padding: 6px; text-align: right;">Verlof: ${formatHours(totals.verlofUren)} u | ADV: ${formatHours(totals.advUren)} u | TVT: ${formatHours(totals.tvtUren)} u | Ziek: ${formatHours(totals.ziekUren)} u</td></tr>
+                    <tr><td style="padding: 6px;">&nbsp;&nbsp;&bull; Zorgverlof (70% uitbetaald)</td><td style="padding: 6px;">70%</td><td style="padding: 6px; text-align: right;">${formatHours(totals.zorgverlofUren)} u (betaald: <strong>${formatHours(totals.zorgverlofBetaaldUren)} u</strong>)</td></tr>
+                    <tr><td style="padding: 6px;">&nbsp;&nbsp;&bull; TVT Jaarstand ${tvtJaar.year} (max. ${TVT_JAAR_MAX}u/jaar)</td><td style="padding: 6px;">-</td><td style="padding: 6px; text-align: right;">Opgenomen: ${formatHours(tvtJaar.opgenomenTotaal)} / ${TVT_JAAR_MAX} u${tvtJaar.overLimiet ? ` (⚠️ +${formatHours(tvtJaar.bovenMaxWerkgever)} u betaald verlof werkgever)` : ''}</td></tr>
                     <tr><td style="padding: 6px;">Verschoven Uren (<08:00 / >16:30)</td><td style="padding: 6px;">30%</td><td style="padding: 6px; text-align: right;">${formatHours(totals.verschoven)} u</td></tr>
                     <tr><td style="padding: 6px;">Overwerk doordeweeks (1e & 2e overuur)</td><td style="padding: 6px;">40%</td><td style="padding: 6px; text-align: right;">${formatHours(totals.overwerk40)} u</td></tr>
                     <tr><td style="padding: 6px;">Overwerk doordeweeks (vanaf 3e overuur) / Zaterdag</td><td style="padding: 6px;">50%</td><td style="padding: 6px; text-align: right;">${formatHours(totals.overwerk50)} u</td></tr>
@@ -2115,6 +3056,7 @@ function triggerPrintReport() {
                         <td style="padding: 8px 6px;">-</td>
                         <td style="padding: 8px 6px; text-align: right;">${formatHours(totals.totaalUitbetalen)} u</td>
                     </tr>
+                    ${state.knhUnlocked && totals.klaarNaarHuisDagen > 0 ? `<tr><td style="padding: 6px;">Werkelijk gewerkt (Klaar-naar-huis: ${totals.klaarNaarHuisDagen} dgn)</td><td style="padding: 6px;">Info</td><td style="padding: 6px; text-align: right;">${formatHours(totals.werkelijkGewerktNetto)} u (verschil: ${totals.klaarNaarHuisTotaal >= 0 ? '+' : ''}${formatHours(totals.klaarNaarHuisTotaal)} u)</td></tr>` : ''}
                 </tbody>
             </table>
         </div>
@@ -2151,21 +3093,42 @@ function refreshDashboard() {
     populateMonthFilter();
     const filtered = getFilteredEntries();
     const totals = calculateTotals(filtered);
+    const activeYear = getActiveYearForTvt();
+    const tvtJaar = calculateYearlyTvtSummary(state.entries, activeYear);
 
-    renderStatsCards(totals);
+    renderStatsCards(totals, tvtJaar);
     renderTable(filtered);
     renderCharts(totals, filtered);
 }
 
 // Attach Event Listeners on Page Load
 document.addEventListener('DOMContentLoaded', () => {
+    loadKnhMode();
     loadEntries();
     resetForm();
+    applyKnhVisibility();
+
+    // Verborgen ontgrendeling voor Klaar-naar-Huis modus: 5x klikken/tikken op het klok-icoon linksboven
+    const logoClockTrigger = document.getElementById('logoClockTrigger');
+    if (logoClockTrigger) {
+        let clockClicks = 0;
+        let clockTimer = null;
+        logoClockTrigger.addEventListener('click', () => {
+            clockClicks++;
+            clearTimeout(clockTimer);
+            clockTimer = setTimeout(() => { clockClicks = 0; }, 2500);
+            if (clockClicks >= 5) {
+                clockClicks = 0;
+                clearTimeout(clockTimer);
+                toggleKnhMode();
+            }
+        });
+    }
 
     document.getElementById('entryForm').addEventListener('submit', handleFormSubmit);
     document.getElementById('btnCancelEdit').addEventListener('click', cancelEdit);
 
-    ['inputDatum', 'inputBegintijd', 'inputEindtijd', 'inputPauzetijd', 'inputPauze', 'inputDirecteWerkzaamheden', 'inputFeestdagAlsZondag', 'inputHasReistijd', 'inputReistijdMinuten', 'inputIsChauffeur', 'inputReistijd30MinRegel'].forEach(id => {
+    ['inputDatum', 'inputEindDatum', 'inputSkipWeekendHoliday', 'inputBegintijd', 'inputEindtijd', 'inputPauzetijd', 'inputPauze', 'inputDirecteWerkzaamheden', 'inputFeestdagAlsZondag', 'inputHasReistijd', 'inputReistijdMinuten', 'inputIsChauffeur', 'inputReistijd30MinRegel', 'inputHasWerkelijkeTijd', 'inputWerkelijkeBegintijd', 'inputWerkelijkeEindtijd', 'inputWerkelijkePauze'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.addEventListener('input', updateFormPreview);
@@ -2189,7 +3152,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    ['inputBegintijd', 'inputEindtijd', 'inputPauzetijd'].forEach(id => {
+    ['inputBegintijd', 'inputEindtijd', 'inputPauzetijd', 'inputWerkelijkeBegintijd', 'inputWerkelijkeEindtijd'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.addEventListener('blur', (e) => {
