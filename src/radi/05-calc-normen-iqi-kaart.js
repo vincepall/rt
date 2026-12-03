@@ -1579,6 +1579,20 @@
       );
     }
 
+    // 38. Referentiekogel / referentiebol bij onstream radiografie
+    if (/\b(referentie\s*kogel|referentiekogel|referentie\s*bol|referentiebol|kalibratie\s*kogel|kalibratiekogel|kalibratie\s*bol|kalibratiebol|vergrotingskogel|vergrotings\s*kogel)\b/i.test(lower)) {
+      if (chips) chips.push("Onstream FFD", "Onstream bronkeuze", "SNR eisen digitaal onstream");
+      return (
+        `<div class="rt-ai-calc">` +
+        `<strong>Referentiebol / Kalibratiekogel bij Onstream Radiografie:</strong><br><br>` +
+        `• <strong>Se-75 (Selenium-75):</strong> <strong>20 mm</strong><br>` +
+        `• <strong>Ir-192 (Iridium-192):</strong> <strong>30 mm</strong><br>` +
+        `• <strong>Co-60 (Kobalt-60):</strong> <strong>40 mm</strong>` +
+        `<div class="rt-ai-result">Referentiebol: <strong>20 mm</strong> (Se-75) &nbsp;|&nbsp; <strong>30 mm</strong> (Ir-192) &nbsp;|&nbsp; <strong>40 mm</strong> (Co-60)</div>` +
+        `<small style="opacity:0.85; display:block; margin-top:6px;">(Conform onstream procedure RT21021 / RT21022).</small></div>`
+      );
+    }
+
     // Default / fallback
     return geefOpstellingEnGroeperingInfo(params, vraagTekst, chips);
   }

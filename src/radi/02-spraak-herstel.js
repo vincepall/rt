@@ -58,6 +58,7 @@
     "hole-type", "hole type", "shim", "plaatje", "plaatjes", "1T", "2T", "4T", "2T-gat", "2T gat", "loodletter", "loodletter B", "terugverstrooiing", "backscatter",
     "bronzijde", "filmzijde", "geometrische onscherpte", "Ug",
     "SNR", "SNR_N", "verzadiging", "saturation", "digitale radiografie", "DDA", "fosforplaat", "flat panel", "centerlijn",
+    "referentiekogel", "referentiebol", "kalibratiekogel", "kalibratiebol",
 
     // Normen & Kwaliteitsklassen
     "ASME", "Section V", "Artikel 2", "EN", "ISO", "EN ISO", "ISO 17636", "ISO 17636-1", "ISO 17636-2",
@@ -1272,8 +1273,9 @@
     t = t.replace(/\bsilenium\b/gi, "selenium");
     t = t.replace(/(\d+)-3(?=\s*$|\s+(?:bij|volgens|met|in))/gi, "$1 Curie");
 
-    // Onstream & Brongrootte spraakcorrecties
-    t = t.replace(/\b(schimmelname|scheem\s*opname|scheemopname|onstream\s*ontname|ons\s*schimmelname|ontstemont\s*name|ons\s*iemand\s*namen)\b/gi, "onstream opname");
+    // Onstream, Iridium & Brongrootte spraakcorrecties
+    t = t.replace(/\b(schimmelname|scheem\s*opname|scheemopname|onstream\s*ontname|ons\s*schimmelname|ontstemont\s*name|ons\s*iemand\s*namen|simon\s*opname|simonopname|simons\s*opname)\b/gi, "onstream opname");
+    t = t.replace(/\b(een\s+|met\s+(?:een\s+)?)video(?=\s+(?:gebruiken|schieten|stralen|bron|van\s+\d+|op\s+een|voor\s+een))/gi, "$1iridium");
     t = t.replace(/\b(?:bronnen\s*groter|brongerote)\s*(?:van)?\s*(\d+(?:[.,]\d+)?)\b/gi, "brongrootte $1");
     t = t.replace(/\bmaar\s+(\d+\s*(?:cm|centimeter|mm)\s*isolatie)/gi, "met $1");
 
@@ -1319,7 +1321,7 @@
     });
 
     t = t.replace(
-      /\b(\d+(?:[.,]\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
+      /\b(\d+(?:[.,]\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|dik[-\s]?mar|dikmer|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
       (m, maatStr) => {
         const mm = DUIMSE_MATEN[maatStr.replace(",", ".")];
         return mm !== undefined ? `diameter ${mm}` : m;

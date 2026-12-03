@@ -106,7 +106,8 @@
       /\b(opwarmen|opwarmprocedure|warm[-\s]?up|inbranden)\b/i.test(lower) ||
       (/\b(vastzit|vast\s+zit|niet\s+terug|klem\s+zit|blijft\s+hangen|noodprocedure)\b/i.test(lower) && /\b(bron|gammabron|container|indraaien|kabel|geleidebuis)\b/i.test(lower)) ||
       /\b(snr|snr[_\s-]?n|signaal[-\s]*ruis|signal[-\s]*to[-\s]*noise|verzadiging|saturation|maximale?\s+verzadiging)\b/i.test(lower) ||
-      (/\b(digitale?\s+radiografie|digitaal\s+stralen|dda|flat\s*panel|fosforplaat|iso\s*17636-2)\b/i.test(lower) && /\b(eis|eisen|vereist|vereisten|norm|minimum|minimaal|maximaal|grens|grenzen|waarde|waarden|procent|%)\b/i.test(lower));
+      (/\b(digitale?\s+radiografie|digitaal\s+stralen|dda|flat\s*panel|fosforplaat|iso\s*17636-2)\b/i.test(lower) && /\b(eis|eisen|vereist|vereisten|norm|minimum|minimaal|maximaal|grens|grenzen|waarde|waarden|procent|%)\b/i.test(lower)) ||
+      /\b(referentie\s*kogel|referentiekogel|referentie\s*bol|referentiebol|kalibratie\s*kogel|kalibratiekogel|kalibratie\s*bol|kalibratiebol|vergrotingskogel|vergrotings\s*kogel)\b/i.test(lower);
 
     if (isRTKennisVraag) {
       intenties.push("rt_kennis");

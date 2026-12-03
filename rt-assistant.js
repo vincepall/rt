@@ -685,7 +685,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   };
 
   // ==========================================================================
-  // MODULE: 02-spraak-herstel.js (1345 regels)
+  // MODULE: 02-spraak-herstel.js (1347 regels)
   // ==========================================================================
   // --- Levenshtein & Fuzzy Woordenboek ---
   function levenshteinAfstand(a, b) {
@@ -747,6 +747,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     "hole-type", "hole type", "shim", "plaatje", "plaatjes", "1T", "2T", "4T", "2T-gat", "2T gat", "loodletter", "loodletter B", "terugverstrooiing", "backscatter",
     "bronzijde", "filmzijde", "geometrische onscherpte", "Ug",
     "SNR", "SNR_N", "verzadiging", "saturation", "digitale radiografie", "DDA", "fosforplaat", "flat panel", "centerlijn",
+    "referentiekogel", "referentiebol", "kalibratiekogel", "kalibratiebol",
 
     // Normen & Kwaliteitsklassen
     "ASME", "Section V", "Artikel 2", "EN", "ISO", "EN ISO", "ISO 17636", "ISO 17636-1", "ISO 17636-2",
@@ -1961,8 +1962,9 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     t = t.replace(/\bsilenium\b/gi, "selenium");
     t = t.replace(/(\d+)-3(?=\s*$|\s+(?:bij|volgens|met|in))/gi, "$1 Curie");
 
-    // Onstream & Brongrootte spraakcorrecties
-    t = t.replace(/\b(schimmelname|scheem\s*opname|scheemopname|onstream\s*ontname|ons\s*schimmelname|ontstemont\s*name|ons\s*iemand\s*namen)\b/gi, "onstream opname");
+    // Onstream, Iridium & Brongrootte spraakcorrecties
+    t = t.replace(/\b(schimmelname|scheem\s*opname|scheemopname|onstream\s*ontname|ons\s*schimmelname|ontstemont\s*name|ons\s*iemand\s*namen|simon\s*opname|simonopname|simons\s*opname)\b/gi, "onstream opname");
+    t = t.replace(/\b(een\s+|met\s+(?:een\s+)?)video(?=\s+(?:gebruiken|schieten|stralen|bron|van\s+\d+|op\s+een|voor\s+een))/gi, "$1iridium");
     t = t.replace(/\b(?:bronnen\s*groter|brongerote)\s*(?:van)?\s*(\d+(?:[.,]\d+)?)\b/gi, "brongrootte $1");
     t = t.replace(/\bmaar\s+(\d+\s*(?:cm|centimeter|mm)\s*isolatie)/gi, "met $1");
 
@@ -2008,7 +2010,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     });
 
     t = t.replace(
-      /\b(\d+(?:[.,]\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
+      /\b(\d+(?:[.,]\d+)?)[-\s]*(?:duimertjes?|duimse|duims|duimer|duimers|duimen|duimpje|duim|duin|duins|duinen|timer|timers|tuin|tuinen|dimmer|dimmers|dimme|dimma|dik[-\s]?mar|dikmer|duivel|duvel|duvels|duwer|duwers|inch|inches|")\b/gi,
       (m, maatStr) => {
         const mm = DUIMSE_MATEN[maatStr.replace(",", ".")];
         return mm !== undefined ? `diameter ${mm}` : m;
@@ -2034,7 +2036,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 03-intentie-parser.js (1921 regels)
+  // MODULE: 03-intentie-parser.js (1922 regels)
   // ==========================================================================
   // --- Intentie Bepaling ---
   function bepaalVraagIntenties(tekst) {
@@ -2144,7 +2146,8 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
       /\b(opwarmen|opwarmprocedure|warm[-\s]?up|inbranden)\b/i.test(lower) ||
       (/\b(vastzit|vast\s+zit|niet\s+terug|klem\s+zit|blijft\s+hangen|noodprocedure)\b/i.test(lower) && /\b(bron|gammabron|container|indraaien|kabel|geleidebuis)\b/i.test(lower)) ||
       /\b(snr|snr[_\s-]?n|signaal[-\s]*ruis|signal[-\s]*to[-\s]*noise|verzadiging|saturation|maximale?\s+verzadiging)\b/i.test(lower) ||
-      (/\b(digitale?\s+radiografie|digitaal\s+stralen|dda|flat\s*panel|fosforplaat|iso\s*17636-2)\b/i.test(lower) && /\b(eis|eisen|vereist|vereisten|norm|minimum|minimaal|maximaal|grens|grenzen|waarde|waarden|procent|%)\b/i.test(lower));
+      (/\b(digitale?\s+radiografie|digitaal\s+stralen|dda|flat\s*panel|fosforplaat|iso\s*17636-2)\b/i.test(lower) && /\b(eis|eisen|vereist|vereisten|norm|minimum|minimaal|maximaal|grens|grenzen|waarde|waarden|procent|%)\b/i.test(lower)) ||
+      /\b(referentie\s*kogel|referentiekogel|referentie\s*bol|referentiebol|kalibratie\s*kogel|kalibratiekogel|kalibratie\s*bol|kalibratiebol|vergrotingskogel|vergrotings\s*kogel)\b/i.test(lower);
 
     if (isRTKennisVraag) {
       intenties.push("rt_kennis");
@@ -4420,7 +4423,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
              `Door de projectie vanaf het middelpunt van de buis naar de film (object-tot-filmafstand <span class="rt-math-inline"><i>d</i> = <i>D</i><sub>e</sub> / 2 + isolatie</span>) wordt de wand op de film vergroot afgebeeld:<br>` +
              `• <strong>Via geometrische correctie:</strong><br>` +
              `<div class="rt-math-box"><i>t</i><sub>werkelijk</sub> = <i>t</i><sub>gemeten op film</sub> &times; <span class="rt-math-frac"><span class="rt-math-num">FFD &minus; <i>d</i></span><span class="rt-math-den">FFD</span></span></div><br>` +
-             `• <strong>Via kalibratiekogel / vergrotingsindicator:</strong> Plaats een stalen referentiekogel (of strip met bekende maat <i>K</i><sub>echt</sub>) ter hoogte van de hartlijn van de pijp en corrigeer via:<br>` +
+             `• <strong>Via kalibratiekogel / vergrotingsindicator:</strong> Plaats een stalen referentiebol (20 mm voor Se-75, 30 mm voor Ir-192, 40 mm voor Co-60) met bekende maat <i>K</i><sub>echt</sub> en corrigeer via:<br>` +
              `<div class="rt-math-box"><i>t</i><sub>werkelijk</sub> = <i>t</i><sub>film</sub> &times; <span class="rt-math-frac"><span class="rt-math-num"><i>K</i><sub>echt</sub></span><span class="rt-math-den"><i>K</i><sub>film</sub></span></span></div>`;
     }
 
@@ -7135,7 +7138,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 05-calc-normen-iqi-kaart.js (3055 regels)
+  // MODULE: 05-calc-normen-iqi-kaart.js (3069 regels)
   // ==========================================================================
   // 9. Focus & Filmtype Calculator / Kwadratenwet (focusverandering.html)
   function convertFilmTime(seconds, fromFilm, toFilm) {
@@ -8715,6 +8718,20 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
         `• <strong>Meetregel:</strong> meet de SNR op <strong>4 punten</strong> (binnen de vastgestelde kaders) en rapporteer het <strong>gemiddelde</strong>.` +
         `<div class="rt-ai-result">Verzadiging <strong>&lt; 90%</strong> &nbsp;|&nbsp; Centerlijn (A): <strong>TA &ge; 50, TB &ge; 80</strong> &nbsp;|&nbsp; Naast pijp (B): <strong>TA &ge; 70, TB &ge; 100</strong></div>` +
         `<small style="opacity:0.85; display:block; margin-top:6px;">(Zie <a href="snr.html" class="ai-link" target="_blank">snr.html</a> voor het schema met meetpunten A, B, V en de gemiddelde-calculator).</small></div>`
+      );
+    }
+
+    // 38. Referentiekogel / referentiebol bij onstream radiografie
+    if (/\b(referentie\s*kogel|referentiekogel|referentie\s*bol|referentiebol|kalibratie\s*kogel|kalibratiekogel|kalibratie\s*bol|kalibratiebol|vergrotingskogel|vergrotings\s*kogel)\b/i.test(lower)) {
+      if (chips) chips.push("Onstream FFD", "Onstream bronkeuze", "SNR eisen digitaal onstream");
+      return (
+        `<div class="rt-ai-calc">` +
+        `<strong>Referentiebol / Kalibratiekogel bij Onstream Radiografie:</strong><br><br>` +
+        `• <strong>Se-75 (Selenium-75):</strong> <strong>20 mm</strong><br>` +
+        `• <strong>Ir-192 (Iridium-192):</strong> <strong>30 mm</strong><br>` +
+        `• <strong>Co-60 (Kobalt-60):</strong> <strong>40 mm</strong>` +
+        `<div class="rt-ai-result">Referentiebol: <strong>20 mm</strong> (Se-75) &nbsp;|&nbsp; <strong>30 mm</strong> (Ir-192) &nbsp;|&nbsp; <strong>40 mm</strong> (Co-60)</div>` +
+        `<small style="opacity:0.85; display:block; margin-top:6px;">(Conform onstream procedure RT21021 / RT21022).</small></div>`
       );
     }
 
@@ -14514,7 +14531,7 @@ ${stralingstijdPlat}========================================`;
   }
 
   // ==========================================================================
-  // MODULE: 08-ui-speech-tts-init.js (1739 regels)
+  // MODULE: 08-ui-speech-tts-init.js (1740 regels)
   // ==========================================================================
   let isPushing = false;
   let isFinishingPTT = false;
@@ -15424,6 +15441,7 @@ ${stralingstijdPlat}========================================`;
     { categorie: "Theorie & Kennis", type: "Kwadratenwet in de radiografie", voorbeeld: "Wat is de kwadratenwet en hoe werkt deze?", toelichting: "Legt de omgekeerde kwadratenwet uit voor belichtingstijd en stralingsafzetting/dosistempo." },
     { categorie: "Theorie & Kennis", type: "Verschil tussen scherpte en contrast", voorbeeld: "Wat is het verschil tussen scherpte en contrast?", toelichting: "Legt het verschil uit tussen zwartingsverschil (contrast) en randafbeelding (scherpte/definitie) op een röntgenfilm." },
     { categorie: "Theorie & Kennis", type: "SNR & verzadiging (digitaal onstream)", voorbeeld: "Wat zijn de SNR-eisen en maximale verzadiging voor digitale radiografie?", toelichting: "Geeft de minimale SNR-waarden voor digitaal onstream onderzoek (TA/TB, centerlijn en naast de pijp) en de maximale verzadiging (< 90%)." },
+    { categorie: "Onstream", type: "Referentiebol / kalibratiekogel", voorbeeld: "Welke referentiekogel moet ik plaatsen op een onstream opname?", toelichting: "Geeft de vereiste diameter van de referentiebol voor Se-75 (20 mm), Ir-192 (30 mm) en Co-60 (40 mm)." },
     { categorie: "Theorie & Kennis", type: "Wettelijke dosislimiet stralingswerker", voorbeeld: "Wat is de wettelijke dosislimiet voor een radiograaf?", toelichting: "Geeft de limieten voor stralingswerkers (20 mSv/jaar) en toezichts-/gecontroleerde zones (10 μSv/u norm)." },
     { categorie: "Theorie & Kennis", type: "Loodletter B & Terugverstrooiing", voorbeeld: "Waarom leggen we een loodletter B achterop de cassette?", toelichting: "Verklaart de controle op secundaire achterwaartse straling (backscatter) volgens ASME en EN ISO 17636-1." },
     { categorie: "Theorie & Kennis", type: "kV-regel (Keverregel) & Buisspanning", voorbeeld: "Wat is de keverregel en waarom beperken we de buisspanning?", toelichting: "Verklaart het foto-elektrisch effect vs Compton-effect en de maximale kV formule uit EN ISO 17636-1." }

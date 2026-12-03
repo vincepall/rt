@@ -1044,6 +1044,29 @@ function laadRtAssistant() {
         /rt-iqi-wire-wrapper highlighted/.test(rBkiAsme.text),
       rBkiAsme.text.slice(0, 300)
     );
+
+    // Praktijk spraaktest: "video" -> iridium, "Simon opname" -> onstream opname, "4 dik-mar" -> 4 duimer (114.3 mm)
+    RT.resetGespreksGeheugen();
+    const rSpraakOnstream = await RT.verwerkUniverseleVraag("kan ik een video gebruiken voor een Simon opname op een 4 dik-mar van 6 dik");
+    const tSpraakOnstream = stripTags(rSpraakOnstream && rSpraakOnstream.text);
+    assert(
+      "Spraak: 'video' -> Ir-192, 'Simon opname' -> onstream opname, '4 dik-mar' -> 4 duimer (114.3 mm)",
+      RT.actiefGespreksGeheugen.diameter === 114.3 &&
+        RT.actiefGespreksGeheugen.wanddikte === 6 &&
+        /Ir-192|Iridium/i.test(tSpraakOnstream) &&
+        /Wmax|onstream/i.test(tSpraakOnstream),
+      tSpraakOnstream + " | De=" + RT.actiefGespreksGeheugen.diameter + " wt=" + RT.actiefGespreksGeheugen.wanddikte
+    );
+
+    // Referentiekogel / referentiebol bij onstream
+    RT.resetGespreksGeheugen();
+    const rRefKogel = await RT.verwerkUniverseleVraag("Welke referentie kogel moet ik plaatsen op een onstream opname");
+    const tRefKogel = stripTags(rRefKogel && rRefKogel.text);
+    assert(
+      "Referentiekogel onstream: toont 20 mm (Se-75), 30 mm (Ir-192) en 40 mm (Co-60)",
+      /20 mm/.test(tRefKogel) && /30 mm/.test(tRefKogel) && /40 mm/.test(tRefKogel) && /Se-75/.test(tRefKogel) && /Ir-192/.test(tRefKogel) && /Co-60/.test(tRefKogel),
+      tRefKogel
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows

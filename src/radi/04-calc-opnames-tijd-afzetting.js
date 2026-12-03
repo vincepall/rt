@@ -457,7 +457,7 @@
              `Door de projectie vanaf het middelpunt van de buis naar de film (object-tot-filmafstand <span class="rt-math-inline"><i>d</i> = <i>D</i><sub>e</sub> / 2 + isolatie</span>) wordt de wand op de film vergroot afgebeeld:<br>` +
              `• <strong>Via geometrische correctie:</strong><br>` +
              `<div class="rt-math-box"><i>t</i><sub>werkelijk</sub> = <i>t</i><sub>gemeten op film</sub> &times; <span class="rt-math-frac"><span class="rt-math-num">FFD &minus; <i>d</i></span><span class="rt-math-den">FFD</span></span></div><br>` +
-             `• <strong>Via kalibratiekogel / vergrotingsindicator:</strong> Plaats een stalen referentiekogel (of strip met bekende maat <i>K</i><sub>echt</sub>) ter hoogte van de hartlijn van de pijp en corrigeer via:<br>` +
+             `• <strong>Via kalibratiekogel / vergrotingsindicator:</strong> Plaats een stalen referentiebol (20 mm voor Se-75, 30 mm voor Ir-192, 40 mm voor Co-60) met bekende maat <i>K</i><sub>echt</sub> en corrigeer via:<br>` +
              `<div class="rt-math-box"><i>t</i><sub>werkelijk</sub> = <i>t</i><sub>film</sub> &times; <span class="rt-math-frac"><span class="rt-math-num"><i>K</i><sub>echt</sub></span><span class="rt-math-den"><i>K</i><sub>film</sub></span></span></div>`;
     }
 
