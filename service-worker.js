@@ -1,4 +1,4 @@
-const CACHE_NAME = "pwa-cache-v93";
+const CACHE_NAME = "pwa-cache-v94";
 
 // Lijst van bestanden om te cachen bij installatie
 const FILES_TO_CACHE = [

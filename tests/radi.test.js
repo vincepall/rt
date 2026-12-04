@@ -1067,6 +1067,45 @@ function laadRtAssistant() {
       /20 mm/.test(tRefKogel) && /30 mm/.test(tRefKogel) && /40 mm/.test(tRefKogel) && /Se-75/.test(tRefKogel) && /Ir-192/.test(tRefKogel) && /Co-60/.test(tRefKogel),
       tRefKogel
     );
+
+    // Bundelgroote / bundelgrootte synoniem voor bundelbreedte
+    RT.resetGespreksGeheugen();
+    const rBundGroot = await RT.verwerkUniverseleVraag("wat is de bundelgroote op 1 m 25 focus met een balteau");
+    const tBundGroot = stripTags(rBundGroot && rBundGroot.text);
+    assert(
+      "Bundelgroote (typfout) & bundelgrootte -> berekent bundelbreedte op 1250 mm met Balteau (910 mm / 1166 mm)",
+      /910 mm/.test(tBundGroot) && /1166 mm/.test(tBundGroot) && /Balteau/i.test(tBundGroot),
+      tBundGroot
+    );
+
+    // Maximale Curie bij vaste afzettingsafstand (omgekeerde afzettingsformule)
+    RT.resetGespreksGeheugen();
+    const rMaxCi = await RT.verwerkUniverseleVraag("hoeveel curie Selenium kan ik gebruiken als ik maximaal 10 meter kan afzetten");
+    const tMaxCi = stripTags(rMaxCi && rMaxCi.text);
+    assert(
+      "Max Curie Se-75 op 10 m: toont max. 0.50 Curie (open) en max. 10.0 Curie (collimator)",
+      /0\.50 Curie/.test(tMaxCi) && /10\.0 Curie/.test(tMaxCi) && /Se-75/.test(tMaxCi),
+      tMaxCi
+    );
+    const rMaxCiPb = await RT.verwerkUniverseleVraag("en met 1 loodplaat");
+    const tMaxCiPb = stripTags(rMaxCiPb && rMaxCiPb.text);
+    assert(
+      "Vervolgvraag 'en met 1 loodplaat' (6 mm Pb, 3 HVL Se-75 -> 8x): max. 4.00 Ci open / 80.1 Ci collimator",
+      /4\.00 Curie/.test(tMaxCiPb) && /80\.1 Curie/.test(tMaxCiPb),
+      tMaxCiPb
+    );
+    RT.resetGespreksGeheugen();
+    const rMaxCiLeiding = await RT.verwerkUniverseleVraag("hoeveel curie selenium kan ik gebruiken als ik een 6 duimer van 6.3 ga schieten en maximaal 15 meter kan afzetting");
+    const tMaxCiLeiding = stripTags(rMaxCiLeiding && rMaxCiLeiding.text);
+    assert(
+      "Max Curie Se-75 achter 6 duimer 6.3 mm (12.6 mm Fe, Opstelling 14/E) op 15 m: toont ook max. 6.46 Curie achter de leiding",
+      RT.actiefGespreksGeheugen.diameter === 168.3 &&
+        RT.actiefGespreksGeheugen.wanddikte === 6.3 &&
+        /12\.6 mm staal/.test(tMaxCiLeiding) &&
+        /6\.46 Curie/.test(tMaxCiLeiding) &&
+        /Opstelling 14 \/ E/.test(tMaxCiLeiding),
+      tMaxCiLeiding + " | wt=" + RT.actiefGespreksGeheugen.wanddikte
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows

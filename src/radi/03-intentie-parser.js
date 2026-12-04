@@ -486,8 +486,8 @@
 
     // Bundel & Bundelbreedte (bundelbreedte.html)
     const isBundelBreedteVraag =
-      /\b(bundel|bundelbreedte|bundelgrootte|stralingsbundel|openingshoek|volledig\s+te\s+belichten|volledig\s+belichten|volledig\s+uit\s*te\s*lichten|volledig\s+uitlichten|film\s+van\s+\d+\s*(?:cm|mm)\s+(?:belichten|uitlichten))\b/i.test(lower) ||
-      (/\b(hoe\s+breed|breedte|dekking)\b/i.test(lower) && /\b(bundel|straling|stralingsbundel|focus)\b/i.test(lower)) ||
+      /\b(bundel|bundelbreedte|bundelgroott?e|bundel\s+groott?e|bundeldiameter|bundel\s+diameter|stralingsbundel|openingshoek|volledig\s+te\s+belichten|volledig\s+belichten|volledig\s+uit\s*te\s*lichten|volledig\s+uitlichten|film\s+van\s+\d+\s*(?:cm|mm)\s+(?:belichten|uitlichten))\b/i.test(lower) ||
+      (/\b(hoe\s+breed|hoe\s+groot|breedte|grootte|groote|dekking)\b/i.test(lower) && /\b(bundel|straling|stralingsbundel|focus)\b/i.test(lower)) ||
       (/\b(smalle\s*as|brede\s*as)\b/i.test(lower) && /\b(film|past|passen|dekking|belichten|uitlichten|focus|ffd)\b/i.test(lower)) ||
       (/\b(past|passen)\b/i.test(lower) && /\b(film|10x48|10x24|10x40|6x48|6x24)\b/i.test(lower) && /\b(focus|ffd|bundel|as)\b/i.test(lower)) ||
       (/\b(balteau|yxlon|smart\s*evo)\b/i.test(lower) && /\b(belichten|uitlichten|dekken|bundelbreedte|bundel)\b/i.test(lower)) ||
@@ -959,8 +959,14 @@
         /\b(?:nodig|gebruiken|hebben)\b.*?\b(?:lood|loden|pb|afscherming|loodafscherming)\b/i.test(lower) ||
         /\b(?:maximaal|max\.?|binnen|op)\s+\d+(?:[.,]\d+)?\s*(?:meter|m\b)\s*(?:kan\s+)?(?:afzetten|afzetting)\b.*?\b(?:lood|loden|pb|afscherming)\b/i.test(lower);
 
+      const vraagtMaxCurie =
+        (/\b(hoeveel|maximale?|max\.?|welke)\s+(?:curie|ci|activiteit|bronsterkte)\b/i.test(lower) ||
+          /\b(hoe\s+sterk|maximale?\s+bron)\b/i.test(lower)) &&
+        /\b(afzetten|afzetting|meter|m\b|maximaal|max\.?|binnen|op\s+\d+)\b/i.test(lower);
+
       const vraagtDosistempo =
         !vraagtLoodNodig &&
+        !vraagtMaxCurie &&
         /\b(wat\s+is\s+(?:het|de)\s+dosistempo|hoe\s+hoog\s+is\s+(?:het|de)\s+dosistempo|hoeveel\s+(?:microsievert|usv|µsv)|dosistempo\s+(?:op|bij|achter|daar))\b/i.test(lower);
 
       const isAlInDosistempoModus =
@@ -968,13 +974,21 @@
         actiefGespreksGeheugen &&
         actiefGespreksGeheugen.afzettingSubModus === "dosistempo_op_afstand";
 
+      const isAlInMaxCurieModus =
+        typeof actiefGespreksGeheugen !== "undefined" &&
+        actiefGespreksGeheugen &&
+        actiefGespreksGeheugen.afzettingSubModus === "max_curie";
+
       const vraagtAfzettingsAfstand =
         !vraagtLoodNodig &&
+        !vraagtMaxCurie &&
         !vraagtDosistempo &&
         (/\b(hoe\s+ver.*afzetten|hoe\s+groot.*afzetting|wat\s+(?:is|wordt)\s+de\s+afzetting(?:safstand)?|veilige\s+afzetting|afzetting\s+met\s+\d+\s*(?:mm\s*)?(?:lood|pb|staal))\b/i.test(lower) ||
-          (!isAlInDosistempoModus && matchPb !== null && !/\b\d+(?:[.,]\d+)?\s*(?:meter|m\b)\b/i.test(lower)));
+          (!isAlInDosistempoModus && !isAlInMaxCurieModus && matchPb !== null && !/\b\d+(?:[.,]\d+)?\s*(?:meter|m\b)\b/i.test(lower)));
 
-      if (vraagtLoodNodig) {
+      if (vraagtMaxCurie) {
+        res.afzettingSubModus = "max_curie";
+      } else if (vraagtLoodNodig) {
         res.afzettingSubModus = "lood_nodig";
       } else if (vraagtDosistempo) {
         res.afzettingSubModus = "dosistempo_op_afstand";
@@ -1205,6 +1219,14 @@
             const vMm = parseFloat(matchVanMm[1].replace(",", "."));
             if (vMm > 0 && vMm < 100) {
               res.wanddikte = vMm;
+            }
+          } else if (res.diameter !== null) {
+            const matchDiaVanWt = tekst.match(/\bdiameter\s+\d+(?:[.,]\d+)?\s*(?:mm)?\s*(?:van|met)\s*(\d+(?:[.,]\d+)?)\b(?!\s*(?:meter|m\b|cm|duim|duimer|inch|kv|curie|ci|opname|opnames|film|films|lood|pb|beton|baksteen|isolatie))/i);
+            if (matchDiaVanWt) {
+              const vWt = parseFloat(matchDiaVanWt[1].replace(",", "."));
+              if (vWt > 0 && vWt < 100 && vWt < res.diameter / 2) {
+                res.wanddikte = vWt;
+              }
             }
           }
         }

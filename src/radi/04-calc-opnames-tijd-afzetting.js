@@ -42,6 +42,149 @@
     }
     const bronType = isIr ? "Ir-192" : "Se-75";
 
+    const pb = params.pbMm || 0;
+    const fe = params.feMm || 0;
+    const beton = params.betonMm || 0;
+    const baksteen = params.baksteenMm || 0;
+    const dosis = params.dosisGrens || 10;
+
+    const k = isIr ? 0.11 : 0.054;
+    const hvlPb = isIr ? 3 : 2;
+    const hvlFe = isIr ? 13 : 5;
+    const hvlBeton = isIr ? 45 : 30;
+    const hvlBaksteen = isIr ? 60 : 40;
+    const collimatorFactor = isIr ? 0.012 : 0.05; // Ir: 1/85, Se: 1/20
+
+    const maakAfschermDelen = (inclPb = true, loodSuffix = "") => {
+      const delen = [];
+      if (inclPb && pb > 0) delen.push(`${pb} mm lood (Pb)${loodSuffix}`);
+      if (fe > 0) delen.push(`${fe} mm staal (Fe)`);
+      if (beton > 0) delen.push(`${beton >= 10 && beton % 10 === 0 ? `${beton / 10} cm (${beton} mm)` : `${beton} mm`} beton`);
+      if (baksteen > 0) delen.push(`${baksteen >= 10 && baksteen % 10 === 0 ? `${baksteen / 10} cm (${baksteen} mm)` : `${baksteen} mm`} baksteen`);
+      return delen;
+    };
+
+    // Bepaal sub-modus (max_curie, lood_nodig, dosistempo_op_afstand, of afzettingsafstand) met behoud voor vervolgvragen
+    const isMaxCurieExpliciet =
+      (/\b(hoeveel|maximale?|max\.?|welke)\s+(?:curie|ci|activiteit|bronsterkte)\b/i.test(lower) ||
+        /\b(hoe\s+sterk|maximale?\s+bron)\b/i.test(lower)) &&
+      /\b(afzetten|afzetting|meter|m\b|maximaal|max\.?|binnen|op\s+\d+)\b/i.test(lower);
+    const isDosistempoExpliciet =
+      !isMaxCurieExpliciet &&
+      /\b(wat\s+is\s+(?:het|de)\s+dosistempo|hoe\s+hoog\s+is\s+(?:het|de)\s+dosistempo|hoeveel\s+(?:microsievert|usv|µsv)|dosistempo\s+(?:op|bij|achter|daar))\b/i.test(lower) &&
+      !/\b(?:hoeveel|welke)\s+(?:mm\s+|millimeter\s+)?(?:lood|loden|pb|afscherming)\b/i.test(lower);
+    const isLoodNodigExpliciet =
+      !isMaxCurieExpliciet && (
+        /\b(?:hoeveel|welke)\s+(?:mm\s+|millimeter\s+)?(?:lood|loden|pb|afscherming|loodafscherming|extra\s+lood)\b/i.test(lower) ||
+        /\b(?:lood|loden|pb|afscherming|loodafscherming)\b.*?\b(?:nodig|gebruiken|vereist|plaatsen|hebben|om\s+(?:op|binnen|onder|een\s+afzetting)|voor\s+\d+\s*(?:meter|m\b))\b/i.test(lower) ||
+        /\b(?:nodig|gebruiken|hebben)\b.*?\b(?:lood|loden|pb|afscherming|loodafscherming)\b/i.test(lower) ||
+        /\b(?:maximaal|max\.?|binnen|op)\s+\d+(?:[.,]\d+)?\s*(?:meter|m\b)\s*(?:kan\s+)?(?:afzetten|afzetting)\b.*?\b(?:lood|loden|pb|afscherming)\b/i.test(lower)
+      );
+
+    let subModus = params.afzettingSubModus || "afzettingsafstand";
+    if (isMaxCurieExpliciet) subModus = "max_curie";
+    else if (isLoodNodigExpliciet) subModus = "lood_nodig";
+    else if (isDosistempoExpliciet) subModus = "dosistempo_op_afstand";
+    if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+      actiefGespreksGeheugen.afzettingSubModus = subModus;
+    }
+
+    const lowerVoorMeter = stripBronnamenUitTekst(lower);
+    const mAfstInline =
+      lowerVoorMeter.match(/(?:op|bij|binnen|naar|voor|van|maximaal|max\.?|tot)\s*(\d+(?:[.,]\d+)?)\s*(?:meter|m\b)/i) ||
+      lowerVoorMeter.match(/(\d+(?:[.,]\d+)?)\s*(?:meter|m\b)\s*(?:afzetten|afzetting|afstand)/i) ||
+      lowerVoorMeter.match(/\b(\d+(?:[.,]\d+)?)\s*(?:meter|m\b)\b/i);
+    const doelM = mAfstInline
+      ? parseFloat(mAfstInline[1].replace(",", "."))
+      : (params.afzettingDoelMeter || (params.sfd && params.sfd >= 1000 ? params.sfd / 1000 : null));
+
+    if (doelM && doelM > 0 && typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+      actiefGespreksGeheugen.afzettingDoelMeter = doelM;
+    }
+
+    // Specifieke vraag 0: "Hoeveel Curie Se-75 / Ir-192 kan ik gebruiken bij maximaal X meter afzetting?"
+    if (subModus === "max_curie") {
+      if (!doelM || doelM <= 0) {
+        if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+          actiefGespreksGeheugen.verwachtParameter = "afzettingDoelMeter";
+        }
+        if (chips) chips.push("5 meter", "10 meter", "15 meter", "20 meter", "25 meter");
+        return `Hoeveel <strong>meter</strong> kun je maximaal afzetten voor <strong>${bronType}</strong> (bij norm ${dosis} μSv/h)?`;
+      }
+      if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen && actiefGespreksGeheugen.verwachtParameter === "afzettingDoelMeter") {
+        actiefGespreksGeheugen.verwachtParameter = null;
+      }
+      const atten =
+        Math.pow(0.5, pb / hvlPb) *
+        Math.pow(0.5, fe / hvlFe) *
+        Math.pow(0.5, beton / hvlBeton) *
+        Math.pow(0.5, baksteen / hvlBaksteen);
+      const maxCiOpen = (dosis * doelM * doelM) / (37000 * k * atten);
+      const maxCiColl = maxCiOpen / collimatorFactor;
+
+      // Bij leiding met diameter > 100 mm (Opstelling 14 / E, DWSI): ook maximale activiteit achter de leiding (2 × wanddikte staal) berekenen
+      const De = params.diameter;
+      const wt = params.wanddikte;
+      const isLeiding14E = Boolean(De && De > 100 && params.technique !== "SWSI" && !params.isPlaat);
+      let achterLeidingRegel = "";
+      let maxCiAchterLeiding = null;
+      if (isLeiding14E && wt && wt > 0) {
+        const doorstrLeidingMm = 2 * wt;
+        const attenLeiding = Math.pow(0.5, doorstrLeidingMm / hvlFe);
+        maxCiAchterLeiding = maxCiOpen / attenLeiding;
+        const diaLbl = formatMmNaarDuimLabel(De);
+        const fmtCiL = (v) => v < 10 ? v.toFixed(2) : v.toFixed(1);
+        achterLeidingRegel = `<br>• Achter de leiding (<strong>${diaLbl}</strong>, 2 &times; ${wt} = <strong>${doorstrLeidingMm.toFixed(1)} mm staal</strong>, Opstelling 14 / E, HVL Fe = ${hvlFe} mm): <span class="rt-ai-result">max. ${fmtCiL(maxCiAchterLeiding)} Curie</span>`;
+      } else if (isLeiding14E && !wt) {
+        achterLeidingRegel = `<br>• <em>Tip (Opstelling 14 / E):</em> geef ook de <strong>wanddikte</strong> op (bijv. 6.3 mm) om de maximale activiteit <strong>achter de leiding</strong> mee te rekenen.`;
+      }
+
+      const afschermDelen = maakAfschermDelen(true);
+      const afschermTxt = afschermDelen.length > 0
+        ? ` met ${afschermDelen.join(" en ")}`
+        : " zonder extra afscherming";
+
+      // Check of er actuele bronnen uit bronnen.csv binnen de limiet passen
+      let bronnenHint = "";
+      if (Array.isArray(bronnenData) && bronnenData.length > 0) {
+        const typeKey = isIr ? "Ir192" : "Se75";
+        const actuele = bronnenData
+          .filter((b) => b.type === typeKey)
+          .map((b) => ({ name: b.name, ci: berekenHuidigeActiviteit(b.initialActivity, b.type, b.date) }))
+          .sort((a, b) => a.ci - b.ci);
+        if (actuele.length > 0) {
+          const passendColl = actuele.filter((b) => b.ci <= maxCiColl);
+          if (passendColl.length > 0) {
+            bronnenHint = `<br>• <strong>Geschikte actuele ${bronType} bron(nen) achter collimator:</strong> ${passendColl.map((b) => `<strong>${b.name}</strong> (${b.ci.toFixed(1)} Ci)`).join(", ")}.`;
+          } else {
+            const zwakste = actuele[0];
+            bronnenHint = `<br>• <em>Let op:</em> de zwakste actuele ${bronType} bron (<strong>${zwakste.name}</strong>, ${zwakste.ci.toFixed(1)} Ci) is sterker dan ${maxCiColl.toFixed(1)} Ci &mdash; extra afscherming of grotere afzetting nodig.`;
+          }
+          if (maxCiAchterLeiding !== null) {
+            const passendLeiding = actuele.filter((b) => b.ci <= maxCiAchterLeiding);
+            if (passendLeiding.length > 0) {
+              const leidingAfschermLabel = afschermDelen.length > 0 ? `incl. ${afschermDelen.join(" en ")}` : "zonder extra afscherming";
+              bronnenHint += `<br>• <strong>Geschikte actuele ${bronType} bron(nen) achter de leiding (${leidingAfschermLabel}):</strong> ${passendLeiding.map((b) => `<strong>${b.name}</strong> (${b.ci.toFixed(1)} Ci)`).join(", ")}.`;
+            }
+          }
+        }
+      }
+
+      if (chips && chips.length === 0) {
+        chips.push(isIr ? "Met Se-75" : "Met Ir-192", "Op 15 meter", "Op 20 meter", "Met 6 mm lood");
+      }
+
+      const fmtCi = (v) => v < 10 ? v.toFixed(2) : v.toFixed(1);
+      return (
+        `<div class="rt-ai-calc">• Maximale activiteit <strong>${bronType}</strong> bij max. <strong>${doelM} meter</strong> afzetting${afschermTxt} (grens ${dosis} μSv/h):<br>` +
+        `• In de open bundel: <span class="rt-ai-result">max. ${fmtCi(maxCiOpen)} Curie</span>` +
+        `${achterLeidingRegel}<br>` +
+        `• Achter een standaard collimator: <span class="rt-ai-result">max. ${fmtCi(maxCiColl)} Curie</span>` +
+        `${bronnenHint}` +
+        `<small style="opacity:0.85; display:block; margin-top:6px;">(Berekend met de omgevormde formule uit <a href="afzettinggamma.html" class="ai-link" target="_blank">afzettinggamma.html</a>: <span class="rt-math-inline">Ci<sub>max</sub> = <span class="rt-math-frac"><span class="rt-math-num"><i>D</i> &times; <i>R</i><sup>2</sup></span><span class="rt-math-den">37000 &times; <i>k</i></span></span></span>).</small></div>`
+      );
+    }
+
     // Activiteit ophalen uit vraag of actuele bron
     let ci = params.activiteit;
     let bronNaam = "";
@@ -70,58 +213,6 @@
         chips.push("15 Curie", "25 Curie", "35 Curie");
       }
       return `Om de veilige afzetting voor <strong>${bronType}</strong> te berekenen heb ik de <strong>activiteit</strong> nodig. Hoeveel Curie (of welke bron) gebruik je?`;
-    }
-
-    const pb = params.pbMm || 0;
-    const fe = params.feMm || 0;
-    const beton = params.betonMm || 0;
-    const baksteen = params.baksteenMm || 0;
-    const dosis = params.dosisGrens || 10;
-
-    const k = isIr ? 0.11 : 0.054;
-    const hvlPb = isIr ? 3 : 2;
-    const hvlFe = isIr ? 13 : 5;
-    const hvlBeton = isIr ? 45 : 30;
-    const hvlBaksteen = isIr ? 60 : 40;
-    const collimatorFactor = isIr ? 0.012 : 0.05; // Ir: 1/85, Se: 1/20
-
-    const maakAfschermDelen = (inclPb = true, loodSuffix = "") => {
-      const delen = [];
-      if (inclPb && pb > 0) delen.push(`${pb} mm lood (Pb)${loodSuffix}`);
-      if (fe > 0) delen.push(`${fe} mm staal (Fe)`);
-      if (beton > 0) delen.push(`${beton >= 10 && beton % 10 === 0 ? `${beton / 10} cm (${beton} mm)` : `${beton} mm`} beton`);
-      if (baksteen > 0) delen.push(`${baksteen >= 10 && baksteen % 10 === 0 ? `${baksteen / 10} cm (${baksteen} mm)` : `${baksteen} mm`} baksteen`);
-      return delen;
-    };
-
-    // Bepaal sub-modus (lood_nodig, dosistempo_op_afstand, of afzettingsafstand) met behoud voor vervolgvragen
-    const isDosistempoExpliciet =
-      /\b(wat\s+is\s+(?:het|de)\s+dosistempo|hoe\s+hoog\s+is\s+(?:het|de)\s+dosistempo|hoeveel\s+(?:microsievert|usv|µsv)|dosistempo\s+(?:op|bij|achter|daar))\b/i.test(lower) &&
-      !/\b(?:hoeveel|welke)\s+(?:mm\s+|millimeter\s+)?(?:lood|loden|pb|afscherming)\b/i.test(lower);
-    const isLoodNodigExpliciet =
-      /\b(?:hoeveel|welke)\s+(?:mm\s+|millimeter\s+)?(?:lood|loden|pb|afscherming|loodafscherming|extra\s+lood)\b/i.test(lower) ||
-      /\b(?:lood|loden|pb|afscherming|loodafscherming)\b.*?\b(?:nodig|gebruiken|vereist|plaatsen|hebben|om\s+(?:op|binnen|onder|een\s+afzetting)|voor\s+\d+\s*(?:meter|m\b))\b/i.test(lower) ||
-      /\b(?:nodig|gebruiken|hebben)\b.*?\b(?:lood|loden|pb|afscherming|loodafscherming)\b/i.test(lower) ||
-      /\b(?:maximaal|max\.?|binnen|op)\s+\d+(?:[.,]\d+)?\s*(?:meter|m\b)\s*(?:kan\s+)?(?:afzetten|afzetting)\b.*?\b(?:lood|loden|pb|afscherming)\b/i.test(lower);
-
-    let subModus = params.afzettingSubModus || "afzettingsafstand";
-    if (isLoodNodigExpliciet) subModus = "lood_nodig";
-    else if (isDosistempoExpliciet) subModus = "dosistempo_op_afstand";
-    if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
-      actiefGespreksGeheugen.afzettingSubModus = subModus;
-    }
-
-    const lowerVoorMeter = stripBronnamenUitTekst(lower);
-    const mAfstInline =
-      lowerVoorMeter.match(/(?:op|bij|binnen|naar|voor|van|maximaal|max\.?|tot)\s*(\d+(?:[.,]\d+)?)\s*(?:meter|m\b)/i) ||
-      lowerVoorMeter.match(/(\d+(?:[.,]\d+)?)\s*(?:meter|m\b)\s*(?:afzetten|afzetting|afstand)/i) ||
-      lowerVoorMeter.match(/\b(\d+(?:[.,]\d+)?)\s*(?:meter|m\b)\b/i);
-    const doelM = mAfstInline
-      ? parseFloat(mAfstInline[1].replace(",", "."))
-      : (params.afzettingDoelMeter || (params.sfd && params.sfd >= 1000 ? params.sfd / 1000 : null));
-
-    if (doelM && doelM > 0 && typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
-      actiefGespreksGeheugen.afzettingDoelMeter = doelM;
     }
 
     // Als de gebruiker alleen "een muur van X cm" noemt zonder beton/baksteen te specificeren: vraag eerst om het materiaal!

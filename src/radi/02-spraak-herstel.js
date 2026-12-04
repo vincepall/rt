@@ -27,7 +27,7 @@
     "centraal", "panoramisch", "excentrisch", "dubbelwandig", "enkelwandig",
     "DWSI", "SWSI", "DWDI", "DWSD", "DWEB", "EWEB", "DWDB", "superpositie",
     "tangentiaal", "onstream", "RT-21021", "RT-21022", "isolatiedikte", "isolatie",
-    "loodrecht", "openingshoek", "bundelbreedte", "bundel",
+    "loodrecht", "openingshoek", "bundelbreedte", "bundelgrootte", "bundel",
     "Single wall single image", "Double wall double image", "Double wall single image",
     "Enkel wand", "enkelwand", "dubbel wand", "dubbelwand",
 
@@ -783,7 +783,7 @@
       [/\b(hoeveel|welke|minimale|wat\s+is\s+de|kleinste|kortste|nieuwe|oude)\s+(fokkers|fokker|fokus|vokkes|fokkes|fokke|vokke|vogels|vogel|locus|crocus|krokus|hocus|pocus|pokus|circus|ficus|lotus|foetus|cactus|fakkel|fakkels)\b/gi, "$1 focus"],
       [/\b(optimale|normale|finale|ideale|militair|militaire|minima|minimaal|mini)\s+(?=ffd|sfd|focus|focusafstand)\b/gi, "minimale "],
       [/\bminimale\s+(?:voorkeur|voorkeurs)\b/gi, "minimale focus"],
-      [/\b(bundel\s*breedte|bundel\s*weten|bundel\s*vreten|buitenbreedte)\b/gi, "bundelbreedte"],
+      [/\b(bundel\s*breedte|bundel\s*groott?e|bundel\s*diameter|bundel\s*afmeting|bundel\s*weten|bundel\s*vreten|buitenbreedte)\b/gi, "bundelbreedte"],
       [/\b(openings\s*hoek|opening\s*hoek|open\s*hoek)\b/gi, "openingshoek"],
       [/\b(on\s*stream|onstreamer|on\s*streamer|ontstroom|omstroom|instroom|uitstroom|onderstroom|bovenstroom|rondstroom|aanstroom|doorstroom|opstroom|(?:een|1|in|om|aan)\s*stream(?:er)?|instream|omstream|onscreen|on\s*screen|onze\s*team|ons\s*team|onze\s*riem|oom\s*stoom|onze\s*droom)\b/gi, "onstream"],
       [/\b(amsterdam|monster|monsterm|ontstaan|online)\s+(?=opname|opnames|ffd|focus|pijp|buis|leiding|duimer|duim|rt21021|rt21022|tangentiaal)\b/gi, "onstream "],
