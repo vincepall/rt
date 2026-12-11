@@ -264,9 +264,15 @@
         /\b(hoe\s*lang|hoelang|wat\s+wordt|nieuwe\s+tijd)\b/i.test(lower) &&
         /\b(focus|ffd|sfd|d[234578]|curie|ci)\b/i.test(lower));
 
+    const heeftActieveFocusVeranderingMetMaMin =
+      typeof actiefGespreksGeheugen !== "undefined" &&
+      actiefGespreksGeheugen &&
+      actiefGespreksGeheugen.laatsteIntentie === "focusverandering" &&
+      Boolean(actiefGespreksGeheugen.maminVal || actiefGespreksGeheugen.maminFocusNaar || actiefGespreksGeheugen.maminFilmNaar);
+
     const isBuisTabelVraag =
       /\b(buistabel|buis-tabel|buistabellen)\b/i.test(lower) ||
-      (heeftMaMinInTekst && !isEchteFocusWissel) ||
+      (heeftMaMinInTekst && !isEchteFocusWissel && !heeftActieveFocusVeranderingMetMaMin) ||
       (typeof actiefGespreksGeheugen !== "undefined" &&
         actiefGespreksGeheugen &&
         actiefGespreksGeheugen.laatsteIntentie === "buistabel" &&
@@ -286,7 +292,7 @@
       Boolean(actiefGespreksGeheugen.focusBegintijdSec || actiefGespreksGeheugen.maminVal) &&
       !/\b(se-?75|ir-?192|selenium|iridium|duim|duimer|schedule|sch\b|plaat|dik|wanddikte|diameter|afzetting|draadje|opnames?|onstream)\b/i.test(lower) &&
       (
-        (Boolean(actiefGespreksGeheugen.oudeMa || actiefGespreksGeheugen.maminVal) && /\b(?:met|op|bij|naar|en)?\s*\d+(?:[.,]\d+)?\s*(?:ma\b|mill?i[-\s]?(?:amp[eè]re|amp)\b)|\b(?:met|op|bij|naar|en)\s*\d+(?:[.,]\d+)?\b/i.test(lower)) ||
+        (Boolean(actiefGespreksGeheugen.oudeMa || actiefGespreksGeheugen.maminVal) && (heeftMaMinInTekst || /\b(?:met|op|bij|naar|en)?\s*\d+(?:[.,]\d+)?\s*(?:ma\b|mill?i[-\s]?(?:amp[eè]re|amp)\b)|\b(?:met|op|bij|naar|en)\s*\d+(?:[.,]\d+)?\b/i.test(lower))) ||
         (Boolean(actiefGespreksGeheugen.oudeFocus) && /\b(?:met|op|bij|naar|en)\s*(?:\d+\s*(?:m|meter)\s*\d{1,2}|\d+(?:[.,]\d+)?\s*(?:cm|mm|meter|m\b))\b/i.test(lower)) ||
         (Boolean(actiefGespreksGeheugen.oudeCi) && /\b\d+(?:[.,]\d+)?\s*(?:ci|curie)\b/i.test(lower)) ||
         (Boolean(actiefGespreksGeheugen.oudeFilmType) && /\bd[234578]\b/i.test(lower))

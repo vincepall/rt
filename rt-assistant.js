@@ -14,7 +14,7 @@
   "use strict";
 
   // ==========================================================================
-  // MODULE: 01-data-tabellen.js (667 regels)
+  // MODULE: 01-data-tabellen.js (679 regels)
   // ==========================================================================
   // --- Standaard Bronnen Data ---
   const STANDAARD_BRONNEN_CSV = `Bron,type,Activiteit,datum,brongrootte
@@ -435,6 +435,18 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     "800": 813.0,
     "900": 914.0,
     "1000": 1016.0,
+    "1100": 1118.0,
+    "1200": 1219.0,
+    "1300": 1321.0,
+    "1400": 1422.0,
+    "1500": 1524.0,
+    "1600": 1626.0,
+    "1800": 1829.0,
+    "2000": 2032.0,
+    "2200": 2235.0,
+    "2400": 2438.0,
+    "2500": 2540.0,
+    "3000": 3048.0,
   };
 
   function converteerDuimIndienNodig(diaWaarde) {
@@ -685,7 +697,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   };
 
   // ==========================================================================
-  // MODULE: 02-spraak-herstel.js (1347 regels)
+  // MODULE: 02-spraak-herstel.js (1350 regels)
   // ==========================================================================
   // --- Levenshtein & Fuzzy Woordenboek ---
   function levenshteinAfstand(a, b) {
@@ -2006,7 +2018,10 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
 
     t = t.replace(/\bdn\s*[-]?\s*(\d+)\b/gi, (m, dnVal) => {
       const od = DN_MATEN[dnVal];
-      return od !== undefined ? `diameter ${od}` : m;
+      if (od !== undefined) return `diameter ${od}`;
+      const num = parseInt(dnVal, 10);
+      if (num >= 1000 && num <= 10000) return `diameter ${num}`;
+      return m;
     });
 
     t = t.replace(
@@ -2036,7 +2051,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 03-intentie-parser.js (1944 regels)
+  // MODULE: 03-intentie-parser.js (1950 regels)
   // ==========================================================================
   // --- Intentie Bepaling ---
   function bepaalVraagIntenties(tekst) {
@@ -2304,9 +2319,15 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
         /\b(hoe\s*lang|hoelang|wat\s+wordt|nieuwe\s+tijd)\b/i.test(lower) &&
         /\b(focus|ffd|sfd|d[234578]|curie|ci)\b/i.test(lower));
 
+    const heeftActieveFocusVeranderingMetMaMin =
+      typeof actiefGespreksGeheugen !== "undefined" &&
+      actiefGespreksGeheugen &&
+      actiefGespreksGeheugen.laatsteIntentie === "focusverandering" &&
+      Boolean(actiefGespreksGeheugen.maminVal || actiefGespreksGeheugen.maminFocusNaar || actiefGespreksGeheugen.maminFilmNaar);
+
     const isBuisTabelVraag =
       /\b(buistabel|buis-tabel|buistabellen)\b/i.test(lower) ||
-      (heeftMaMinInTekst && !isEchteFocusWissel) ||
+      (heeftMaMinInTekst && !isEchteFocusWissel && !heeftActieveFocusVeranderingMetMaMin) ||
       (typeof actiefGespreksGeheugen !== "undefined" &&
         actiefGespreksGeheugen &&
         actiefGespreksGeheugen.laatsteIntentie === "buistabel" &&
@@ -2326,7 +2347,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
       Boolean(actiefGespreksGeheugen.focusBegintijdSec || actiefGespreksGeheugen.maminVal) &&
       !/\b(se-?75|ir-?192|selenium|iridium|duim|duimer|schedule|sch\b|plaat|dik|wanddikte|diameter|afzetting|draadje|opnames?|onstream)\b/i.test(lower) &&
       (
-        (Boolean(actiefGespreksGeheugen.oudeMa || actiefGespreksGeheugen.maminVal) && /\b(?:met|op|bij|naar|en)?\s*\d+(?:[.,]\d+)?\s*(?:ma\b|mill?i[-\s]?(?:amp[eè]re|amp)\b)|\b(?:met|op|bij|naar|en)\s*\d+(?:[.,]\d+)?\b/i.test(lower)) ||
+        (Boolean(actiefGespreksGeheugen.oudeMa || actiefGespreksGeheugen.maminVal) && (heeftMaMinInTekst || /\b(?:met|op|bij|naar|en)?\s*\d+(?:[.,]\d+)?\s*(?:ma\b|mill?i[-\s]?(?:amp[eè]re|amp)\b)|\b(?:met|op|bij|naar|en)\s*\d+(?:[.,]\d+)?\b/i.test(lower))) ||
         (Boolean(actiefGespreksGeheugen.oudeFocus) && /\b(?:met|op|bij|naar|en)\s*(?:\d+\s*(?:m|meter)\s*\d{1,2}|\d+(?:[.,]\d+)?\s*(?:cm|mm|meter|m\b))\b/i.test(lower)) ||
         (Boolean(actiefGespreksGeheugen.oudeCi) && /\b\d+(?:[.,]\d+)?\s*(?:ci|curie)\b/i.test(lower)) ||
         (Boolean(actiefGespreksGeheugen.oudeFilmType) && /\bd[234578]\b/i.test(lower))
@@ -7251,7 +7272,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 05-calc-normen-iqi-kaart.js (3069 regels)
+  // MODULE: 05-calc-normen-iqi-kaart.js (3099 regels)
   // ==========================================================================
   // 9. Focus & Filmtype Calculator / Kwadratenwet (focusverandering.html)
   function convertFilmTime(seconds, fromFilm, toFilm) {
@@ -7336,6 +7357,15 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     // Oude focus defaulten op 80 cm indien alleen nieuwe focus genoemd is (zoals in focusverandering.html)
     let fOud = params.oudeFocus;
     let fNieuw = params.nieuweFocus;
+    const isMaMinBerekening = Boolean(params.maminVal && params.maminVal > 0);
+    if (isMaMinBerekening && typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+      if (!fNieuw && actiefGespreksGeheugen.maminFocusVan && actiefGespreksGeheugen.maminFocusNaar) {
+        fOud = actiefGespreksGeheugen.maminFocusVan;
+        fNieuw = actiefGespreksGeheugen.maminFocusNaar;
+      } else if (fNieuw && actiefGespreksGeheugen.maminFocusVan && fOud !== actiefGespreksGeheugen.maminFocusVan && !/\bvan\s+\d+/i.test(vraagTekst || "")) {
+        fOud = actiefGespreksGeheugen.maminFocusVan;
+      }
+    }
     if (!fOud && fNieuw) {
       fOud = 80;
     }
@@ -7346,7 +7376,17 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     if (maminMsg && fOud) {
       maminMsg = `• Röntgen buistabel (op ${fOud} cm FFD): ${params.maminVal} mA*min bij ${params.maVal} mA = <strong>${formatSecondenKort(begintijdSec)}</strong><br>`;
     }
-    const heeftFilm = Boolean(params.oudeFilmType || params.nieuweFilmType);
+    let effectieveOudeFilm = params.oudeFilmType;
+    let effectieveNieuweFilm = params.nieuweFilmType;
+    if (isMaMinBerekening && typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+      if (!effectieveNieuweFilm && actiefGespreksGeheugen.maminFilmVan && actiefGespreksGeheugen.maminFilmNaar) {
+        effectieveOudeFilm = actiefGespreksGeheugen.maminFilmVan;
+        effectieveNieuweFilm = actiefGespreksGeheugen.maminFilmNaar;
+      } else if (effectieveNieuweFilm && actiefGespreksGeheugen.maminFilmVan && effectieveOudeFilm !== actiefGespreksGeheugen.maminFilmVan && !/\bvan\s+d[234578]\b/i.test(vraagTekst || "")) {
+        effectieveOudeFilm = actiefGespreksGeheugen.maminFilmVan;
+      }
+    }
+    const heeftFilm = Boolean(effectieveOudeFilm || effectieveNieuweFilm);
     const heeftMateriaal = Boolean(
       (params.materiaalObj && params.materiaalObj.name !== "Koolstofstaal (Referentie)") ||
       (params.materiaalFactor && params.materiaalFactor !== 1.0)
@@ -7411,9 +7451,9 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
           }
         }
 
-        const baseFilmMa = (params.oudeFilmType || "D7").toUpperCase();
-        if (params.nieuweFilmType && params.nieuweFilmType.toUpperCase() !== baseFilmMa) {
-          const targetFilmMa = params.nieuweFilmType.toUpperCase();
+        const baseFilmMa = (effectieveOudeFilm || "D7").toUpperCase();
+        if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilmMa) {
+          const targetFilmMa = effectieveNieuweFilm.toUpperCase();
           const filmFactorMa = convertFilmTime(1000, baseFilmMa, targetFilmMa) / 1000;
           huidigMaMin *= filmFactorMa;
           stappenHtml += `• Filmsoortwissel van <strong>${baseFilmMa} naar ${targetFilmMa}</strong>: factor <strong>${filmFactorMa.toFixed(2)}x</strong> &rarr; <strong>${huidigMaMin.toFixed(2)} mA&middot;min</strong><br>`;
@@ -7508,11 +7548,11 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     // Filmsoort wissel
     let filmTxt = "";
     let eindTijdSec = tijdNaMat;
-    const baseFilm = (params.oudeFilmType || "D7").toUpperCase();
+    const baseFilm = (effectieveOudeFilm || "D7").toUpperCase();
     let filmFactor = 1.0;
 
-    if (params.nieuweFilmType && params.nieuweFilmType.toUpperCase() !== baseFilm) {
-      const targetFilm = params.nieuweFilmType.toUpperCase();
+    if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilm) {
+      const targetFilm = effectieveNieuweFilm.toUpperCase();
       filmFactor = convertFilmTime(1000, baseFilm, targetFilm) / 1000;
       eindTijdSec = convertFilmTime(tijdNaMat, baseFilm, targetFilm);
       if (toonAlleMateriaalOpties) {
@@ -7525,7 +7565,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
         const altFact = convertFilmTime(1000, baseFilm, altFilm) / 1000;
         filmTxt += `  &nbsp;&nbsp;<small style="opacity:0.8;">(Ter vergelijking op ${altFilm}: factor ${altFact.toFixed(2)}x)</small><br>`;
       }
-    } else if (!toonAlleMateriaalOpties && (params.oudeFilmType || /\b(filmsoort|filmtype|filmwissel)\b/i.test(vraagTekst))) {
+    } else if (!toonAlleMateriaalOpties && (effectieveOudeFilm || /\b(filmsoort|filmtype|filmwissel)\b/i.test(vraagTekst))) {
       // Toon alternatieven voor alle andere films
       const tD4 = convertFilmTime(tijdNaMat, baseFilm, "D4");
       const tD5 = convertFilmTime(tijdNaMat, baseFilm, "D5");
@@ -7594,6 +7634,17 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen && !isNaN(eindTijdSec) && eindTijdSec > 0) {
       actiefGespreksGeheugen.focusBegintijdSec = Math.round(eindTijdSec);
       actiefGespreksGeheugen.laatsteStralingstijdSec = Math.round(eindTijdSec);
+      // Bewaar de actieve mA*min focus- en filmtransitie zodat vervolgvragen ("En als ik 7.5 mA*min heb") ze opnieuw toepassen
+      if (isMaMinBerekening) {
+        if (heeftFocus) {
+          actiefGespreksGeheugen.maminFocusVan = fOud;
+          actiefGespreksGeheugen.maminFocusNaar = fNieuw;
+        }
+        if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilm) {
+          actiefGespreksGeheugen.maminFilmVan = baseFilm;
+          actiefGespreksGeheugen.maminFilmNaar = effectieveNieuweFilm.toUpperCase();
+        }
+      }
       // Schuif voltooide wissels door naar de nieuwe huidige toestand zodat vervolgvragen ze niet nogmaals toepassen!
       if (params.nieuweMa && params.nieuweMa > 0) {
         actiefGespreksGeheugen.oudeMa = params.nieuweMa;
@@ -10324,7 +10375,7 @@ ${stralingstijdPlat}========================================`;
   }
 
   // ==========================================================================
-  // MODULE: 06-geheugen-en-vraagrouter.js (2461 regels)
+  // MODULE: 06-geheugen-en-vraagrouter.js (2473 regels)
   // ==========================================================================
   // Gespreksgeheugen voor vervolgvragen
   const actiefGespreksGeheugen = {
@@ -10377,6 +10428,10 @@ ${stralingstijdPlat}========================================`;
     nieuweFilmType: null,
     maminVal: null,
     maVal: null,
+    maminFocusVan: null,
+    maminFocusNaar: null,
+    maminFilmVan: null,
+    maminFilmNaar: null,
     materiaalNaam: null,
     materiaalFactor: null,
     materiaalFactorHandmatig: null,
@@ -11045,17 +11100,25 @@ ${stralingstijdPlat}========================================`;
     } else if (key === "focusVerandering" || key === "focus" || key === "ffd") {
       actiefGespreksGeheugen.oudeFocus = null;
       actiefGespreksGeheugen.nieuweFocus = null;
+      actiefGespreksGeheugen.maminFocusVan = null;
+      actiefGespreksGeheugen.maminFocusNaar = null;
     } else if (key === "focusBegintijdSec" || key === "tijd") {
       actiefGespreksGeheugen.focusBegintijdSec = null;
     } else if (key === "filmWissel") {
       actiefGespreksGeheugen.oudeFilmType = null;
       actiefGespreksGeheugen.nieuweFilmType = null;
+      actiefGespreksGeheugen.maminFilmVan = null;
+      actiefGespreksGeheugen.maminFilmNaar = null;
     } else if (key === "ciWissel") {
       actiefGespreksGeheugen.oudeCi = null;
       actiefGespreksGeheugen.nieuweCi = null;
     } else if (key === "mamin") {
       actiefGespreksGeheugen.maminVal = null;
       actiefGespreksGeheugen.maVal = null;
+      actiefGespreksGeheugen.maminFocusVan = null;
+      actiefGespreksGeheugen.maminFocusNaar = null;
+      actiefGespreksGeheugen.maminFilmVan = null;
+      actiefGespreksGeheugen.maminFilmNaar = null;
     } else if (key === "materiaalFactor" || key === "factor" || key === "materiaal" || key === "materiaalNaam") {
       actiefGespreksGeheugen.materiaalFactor = null;
       actiefGespreksGeheugen.materiaalNaam = null;

@@ -206,13 +206,13 @@ p {
 body.has-iron-frame {
     height: auto !important;
     min-height: 100vh !important;
-    padding: 80px 60px 140px 60px !important;
+    padding: clamp(135px, 15vh, 185px) 60px 140px 60px !important;
     box-sizing: border-box !important;
 }
 
 @media (max-width: 768px) {
     body.has-iron-frame {
-        padding: 96px 24px 180px 24px !important;
+        padding: clamp(100px, 13vh, 145px) 24px 180px 24px !important;
     }
 }
 
@@ -302,6 +302,8 @@ input[type="radio"]:checked {
 
 /* RT Assistent Zoekbalk & Trigger knop op index.html */
 .search-ai-container {
+  position: relative;
+  z-index: 55;
   display: flex;
   align-items: center;
   justify-content: center;

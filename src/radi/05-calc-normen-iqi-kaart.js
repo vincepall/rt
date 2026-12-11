@@ -81,6 +81,15 @@
     // Oude focus defaulten op 80 cm indien alleen nieuwe focus genoemd is (zoals in focusverandering.html)
     let fOud = params.oudeFocus;
     let fNieuw = params.nieuweFocus;
+    const isMaMinBerekening = Boolean(params.maminVal && params.maminVal > 0);
+    if (isMaMinBerekening && typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+      if (!fNieuw && actiefGespreksGeheugen.maminFocusVan && actiefGespreksGeheugen.maminFocusNaar) {
+        fOud = actiefGespreksGeheugen.maminFocusVan;
+        fNieuw = actiefGespreksGeheugen.maminFocusNaar;
+      } else if (fNieuw && actiefGespreksGeheugen.maminFocusVan && fOud !== actiefGespreksGeheugen.maminFocusVan && !/\bvan\s+\d+/i.test(vraagTekst || "")) {
+        fOud = actiefGespreksGeheugen.maminFocusVan;
+      }
+    }
     if (!fOud && fNieuw) {
       fOud = 80;
     }
@@ -91,7 +100,17 @@
     if (maminMsg && fOud) {
       maminMsg = `• Röntgen buistabel (op ${fOud} cm FFD): ${params.maminVal} mA*min bij ${params.maVal} mA = <strong>${formatSecondenKort(begintijdSec)}</strong><br>`;
     }
-    const heeftFilm = Boolean(params.oudeFilmType || params.nieuweFilmType);
+    let effectieveOudeFilm = params.oudeFilmType;
+    let effectieveNieuweFilm = params.nieuweFilmType;
+    if (isMaMinBerekening && typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+      if (!effectieveNieuweFilm && actiefGespreksGeheugen.maminFilmVan && actiefGespreksGeheugen.maminFilmNaar) {
+        effectieveOudeFilm = actiefGespreksGeheugen.maminFilmVan;
+        effectieveNieuweFilm = actiefGespreksGeheugen.maminFilmNaar;
+      } else if (effectieveNieuweFilm && actiefGespreksGeheugen.maminFilmVan && effectieveOudeFilm !== actiefGespreksGeheugen.maminFilmVan && !/\bvan\s+d[234578]\b/i.test(vraagTekst || "")) {
+        effectieveOudeFilm = actiefGespreksGeheugen.maminFilmVan;
+      }
+    }
+    const heeftFilm = Boolean(effectieveOudeFilm || effectieveNieuweFilm);
     const heeftMateriaal = Boolean(
       (params.materiaalObj && params.materiaalObj.name !== "Koolstofstaal (Referentie)") ||
       (params.materiaalFactor && params.materiaalFactor !== 1.0)
@@ -156,9 +175,9 @@
           }
         }
 
-        const baseFilmMa = (params.oudeFilmType || "D7").toUpperCase();
-        if (params.nieuweFilmType && params.nieuweFilmType.toUpperCase() !== baseFilmMa) {
-          const targetFilmMa = params.nieuweFilmType.toUpperCase();
+        const baseFilmMa = (effectieveOudeFilm || "D7").toUpperCase();
+        if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilmMa) {
+          const targetFilmMa = effectieveNieuweFilm.toUpperCase();
           const filmFactorMa = convertFilmTime(1000, baseFilmMa, targetFilmMa) / 1000;
           huidigMaMin *= filmFactorMa;
           stappenHtml += `• Filmsoortwissel van <strong>${baseFilmMa} naar ${targetFilmMa}</strong>: factor <strong>${filmFactorMa.toFixed(2)}x</strong> &rarr; <strong>${huidigMaMin.toFixed(2)} mA&middot;min</strong><br>`;
@@ -253,11 +272,11 @@
     // Filmsoort wissel
     let filmTxt = "";
     let eindTijdSec = tijdNaMat;
-    const baseFilm = (params.oudeFilmType || "D7").toUpperCase();
+    const baseFilm = (effectieveOudeFilm || "D7").toUpperCase();
     let filmFactor = 1.0;
 
-    if (params.nieuweFilmType && params.nieuweFilmType.toUpperCase() !== baseFilm) {
-      const targetFilm = params.nieuweFilmType.toUpperCase();
+    if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilm) {
+      const targetFilm = effectieveNieuweFilm.toUpperCase();
       filmFactor = convertFilmTime(1000, baseFilm, targetFilm) / 1000;
       eindTijdSec = convertFilmTime(tijdNaMat, baseFilm, targetFilm);
       if (toonAlleMateriaalOpties) {
@@ -270,7 +289,7 @@
         const altFact = convertFilmTime(1000, baseFilm, altFilm) / 1000;
         filmTxt += `  &nbsp;&nbsp;<small style="opacity:0.8;">(Ter vergelijking op ${altFilm}: factor ${altFact.toFixed(2)}x)</small><br>`;
       }
-    } else if (!toonAlleMateriaalOpties && (params.oudeFilmType || /\b(filmsoort|filmtype|filmwissel)\b/i.test(vraagTekst))) {
+    } else if (!toonAlleMateriaalOpties && (effectieveOudeFilm || /\b(filmsoort|filmtype|filmwissel)\b/i.test(vraagTekst))) {
       // Toon alternatieven voor alle andere films
       const tD4 = convertFilmTime(tijdNaMat, baseFilm, "D4");
       const tD5 = convertFilmTime(tijdNaMat, baseFilm, "D5");
@@ -339,6 +358,17 @@
     if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen && !isNaN(eindTijdSec) && eindTijdSec > 0) {
       actiefGespreksGeheugen.focusBegintijdSec = Math.round(eindTijdSec);
       actiefGespreksGeheugen.laatsteStralingstijdSec = Math.round(eindTijdSec);
+      // Bewaar de actieve mA*min focus- en filmtransitie zodat vervolgvragen ("En als ik 7.5 mA*min heb") ze opnieuw toepassen
+      if (isMaMinBerekening) {
+        if (heeftFocus) {
+          actiefGespreksGeheugen.maminFocusVan = fOud;
+          actiefGespreksGeheugen.maminFocusNaar = fNieuw;
+        }
+        if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilm) {
+          actiefGespreksGeheugen.maminFilmVan = baseFilm;
+          actiefGespreksGeheugen.maminFilmNaar = effectieveNieuweFilm.toUpperCase();
+        }
+      }
       // Schuif voltooide wissels door naar de nieuwe huidige toestand zodat vervolgvragen ze niet nogmaals toepassen!
       if (params.nieuweMa && params.nieuweMa > 0) {
         actiefGespreksGeheugen.oudeMa = params.nieuweMa;

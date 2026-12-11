@@ -49,6 +49,10 @@
     nieuweFilmType: null,
     maminVal: null,
     maVal: null,
+    maminFocusVan: null,
+    maminFocusNaar: null,
+    maminFilmVan: null,
+    maminFilmNaar: null,
     materiaalNaam: null,
     materiaalFactor: null,
     materiaalFactorHandmatig: null,
@@ -717,17 +721,25 @@
     } else if (key === "focusVerandering" || key === "focus" || key === "ffd") {
       actiefGespreksGeheugen.oudeFocus = null;
       actiefGespreksGeheugen.nieuweFocus = null;
+      actiefGespreksGeheugen.maminFocusVan = null;
+      actiefGespreksGeheugen.maminFocusNaar = null;
     } else if (key === "focusBegintijdSec" || key === "tijd") {
       actiefGespreksGeheugen.focusBegintijdSec = null;
     } else if (key === "filmWissel") {
       actiefGespreksGeheugen.oudeFilmType = null;
       actiefGespreksGeheugen.nieuweFilmType = null;
+      actiefGespreksGeheugen.maminFilmVan = null;
+      actiefGespreksGeheugen.maminFilmNaar = null;
     } else if (key === "ciWissel") {
       actiefGespreksGeheugen.oudeCi = null;
       actiefGespreksGeheugen.nieuweCi = null;
     } else if (key === "mamin") {
       actiefGespreksGeheugen.maminVal = null;
       actiefGespreksGeheugen.maVal = null;
+      actiefGespreksGeheugen.maminFocusVan = null;
+      actiefGespreksGeheugen.maminFocusNaar = null;
+      actiefGespreksGeheugen.maminFilmVan = null;
+      actiefGespreksGeheugen.maminFilmNaar = null;
     } else if (key === "materiaalFactor" || key === "factor" || key === "materiaal" || key === "materiaalNaam") {
       actiefGespreksGeheugen.materiaalFactor = null;
       actiefGespreksGeheugen.materiaalNaam = null;

@@ -1317,7 +1317,10 @@
 
     t = t.replace(/\bdn\s*[-]?\s*(\d+)\b/gi, (m, dnVal) => {
       const od = DN_MATEN[dnVal];
-      return od !== undefined ? `diameter ${od}` : m;
+      if (od !== undefined) return `diameter ${od}`;
+      const num = parseInt(dnVal, 10);
+      if (num >= 1000 && num <= 10000) return `diameter ${num}`;
+      return m;
     });
 
     t = t.replace(

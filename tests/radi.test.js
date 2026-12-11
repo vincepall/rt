@@ -1106,6 +1106,33 @@ function laadRtAssistant() {
         /Opstelling 14 \/ E/.test(tMaxCiLeiding),
       tMaxCiLeiding + " | wt=" + RT.actiefGespreksGeheugen.wanddikte
     );
+
+    // Vervolgvraag mA*min behoudt focus- en filmverandering (80 -> 160 cm, D4 -> D5)
+    RT.resetGespreksGeheugen();
+    const rMa1 = await RT.verwerkUniverseleVraag("Ik heb 7 mA*min op 80 focus op d4, ik sta op 160 focus met d5 en gebruik 5 ma");
+    const tMa1 = stripTags(rMa1 && rMa1.text);
+    assert(
+      "mA*min met focus- en filmverandering (7 mA*min, 80->160, D4->D5, 5 mA) -> 3m 22s",
+      /3m 22s/.test(tMa1) && /4\.00x/.test(tMa1) && /0\.60x/.test(tMa1),
+      tMa1
+    );
+    const rMa2 = await RT.verwerkUniverseleVraag("En als ik 7.5 mA*min heb");
+    const tMa2 = stripTags(rMa2 && rMa2.text);
+    assert(
+      "Vervolgvraag 'En als ik 7.5 mA*min heb' behoudt 80->160 focus en D4->D5 -> 3m 36s",
+      /3m 36s/.test(tMa2) && /80 naar 160 cm FFD/.test(tMa2) && /D4 naar D5/.test(tMa2),
+      tMa2
+    );
+
+    // Grote DN-maten zoals DN1500 herkennen
+    RT.resetGespreksGeheugen();
+    const rDn1500 = await RT.verwerkUniverseleVraag("hoeveel films heb ik nodig voor een DN1500 centraal");
+    const tDn1500 = stripTags(rDn1500 && rDn1500.text);
+    assert(
+      "DN1500 centraal herkent 1524 mm en berekent aantal panoramische films",
+      RT.actiefGespreksGeheugen.diameter === 1524 && /DN 1500 \(1524 mm\)/.test(tDn1500) && /12 film\(s\)/i.test(tDn1500),
+      tDn1500 + " | d=" + RT.actiefGespreksGeheugen.diameter
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows
