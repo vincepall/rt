@@ -206,7 +206,7 @@ p {
 body.has-iron-frame {
     height: auto !important;
     min-height: 100vh !important;
-    padding: clamp(135px, 15vh, 185px) 60px 140px 60px !important;
+    padding: clamp(140px, 16vh, 195px) 60px 140px 60px !important;
     box-sizing: border-box !important;
 }
 
@@ -302,8 +302,6 @@ input[type="radio"]:checked {
 
 /* RT Assistent Zoekbalk & Trigger knop op index.html */
 .search-ai-container {
-  position: relative;
-  z-index: 55;
   display: flex;
   align-items: center;
   justify-content: center;

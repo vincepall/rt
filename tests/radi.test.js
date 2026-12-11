@@ -1133,6 +1133,34 @@ function laadRtAssistant() {
       RT.actiefGespreksGeheugen.diameter === 1524 && /DN 1500 \(1524 mm\)/.test(tDn1500) && /12 film\(s\)/i.test(tDn1500),
       tDn1500 + " | d=" + RT.actiefGespreksGeheugen.diameter
     );
+
+    // Spraakherkenning praktijkvoorbeelden: schatje 80, Strada + straks wel 40 + crisy, chrysalania
+    RT.resetGespreksGeheugen();
+    const rSchatje = await RT.verwerkUniverseleVraag(RT.corrigeerSpraakTekst("Hoe lang moet ik stralen op een 5 duimer schatje 80 met het selenium van 30 Curie"));
+    const tSchatje = stripTags(rSchatje && rSchatje.text);
+    assert(
+      "Spraak '5 duimer schatje 80 met het selenium van 30 Curie' -> herkent Schedule 80 (9.53 mm) en berekent stralingstijd",
+      RT.actiefGespreksGeheugen.wanddikte === 9.53 && /Stralingstijd voor 5 duimer/.test(tSchatje) && /D4:/.test(tSchatje),
+      tSchatje + " | wt=" + RT.actiefGespreksGeheugen.wanddikte
+    );
+
+    RT.resetGespreksGeheugen();
+    const rCrisy = await RT.verwerkUniverseleVraag(RT.corrigeerSpraakTekst("Hoe lang moet ik Strada Als ik om 12 duimer straks wel 40 Centraal wil schieten met een 25 crisy selenium"));
+    const tCrisy = stripTags(rCrisy && rCrisy.text);
+    assert(
+      "Spraak 'Strada ... 12 duimer straks wel 40 Centraal ... 25 crisy selenium' -> berekent stralingstijd (25 Ci Se-75, Sch 40)",
+      RT.actiefGespreksGeheugen.wanddikte === 10.31 && RT.actiefGespreksGeheugen.activiteit === 25 && /Stralingstijd voor 12 duimer/.test(tCrisy),
+      tCrisy + " | wt=" + RT.actiefGespreksGeheugen.wanddikte + " | ci=" + RT.actiefGespreksGeheugen.activiteit
+    );
+
+    RT.resetGespreksGeheugen();
+    const rChrys = await RT.verwerkUniverseleVraag(RT.corrigeerSpraakTekst("Ik ga maar 12 duimer schedule 40 Hoe lang is dat stralen met 25 chrysalania"));
+    const tChrys = stripTags(rChrys && rChrys.text);
+    assert(
+      "Spraak '25 chrysalania' -> herkent 25 Curie selenium en berekent stralingstijd voor 12 duimer Sch 40",
+      RT.actiefGespreksGeheugen.bronType === "Se75" && RT.actiefGespreksGeheugen.activiteit === 25 && /Stralingstijd voor 12 duimer/.test(tChrys),
+      tChrys + " | bron=" + RT.actiefGespreksGeheugen.bronType + " | ci=" + RT.actiefGespreksGeheugen.activiteit
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows

@@ -569,7 +569,7 @@
     s = s.replace(/\b(\d+(?:[.,]\d+)?)\s*(?:c|k|g)(?:u|e|ee|ie|ë)?r+[a-zäëïöü]*seleni[a-z]+\b/gi, "$1 Curie selenium");
     s = s.replace(/\b(\d+(?:[.,]\d+)?)\s*(?:c|k|g)(?:u|e|ee|ie|ë)?r+[a-zäëïöü]*[ck]obal[td]\b/gi, "$1 Curie kobalt");
     s = s.replace(
-      new RegExp(`\\b(${getalWoorden}|\\d+(?:[.,]\\d+)?)[-\\s]+(gerie|gerrie|gerry|geerie|gery|geurie|geury|kerrie|keurie|kirie|kiri|kiere|curry|jury|furie|kierie|kurie|kyrie|kerie|ceurie|curies|gereed|carry)\\b`, "gi"),
+      new RegExp(`\\b(${getalWoorden}|\\d+(?:[.,]\\d+)?)[-\\s]+(gerie|gerrie|gerry|geerie|gery|geurie|geury|kerrie|keurie|kirie|kiri|kiere|curry|jury|furie|kierie|kurie|kyrie|kerie|ceurie|curies|gereed|carry|crisy|crisie|chrisy|krisy|krisie|curisy)\\b`, "gi"),
       "$1 Curie",
     );
     s = s.replace(
@@ -577,8 +577,8 @@
       "$1 Curie",
     );
     s = s.replace(/\b(?:want|van)\s+(?:ik\s+)?(?:ga\s+zo|ga\s+ze|krijg\s+zo|schat\s+zo|schiet\s+zo|kijk\s+zo|geef\s+zo|doe\s+zo|is\s+zo|gazo)\s+(5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|xxs|xs|std)\b/gi, "van schedule $1");
-    s = s.replace(/\b(?:ik\s+)?(?:ga\s+zo|ga\s+ze|krijg\s+zo|schat\s+zo|schiet\s+zo|kijk\s+zo|gazo)\s+(5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|xxs|xs|std)\b/gi, "schedule $1");
-    s = s.replace(/\b(skedule|skedjul|skedjoel|schedul|scedule|schede|schedel|schouder|schouders|schotel|schotels|schaduw|schade|schaal|school|schoen|schakel|schild|schil|ketel|scheelt|scheel|schel|sheelt|sjeelt)\s+(5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|xxs|xs|std|\d+[a-z]?)\b/gi, "schedule $2");
+    s = s.replace(/\b(?:ik\s+)?(?:ga\s+zo|ga\s+ze|krijg\s+zo|schat\s+zo|schiet\s+zo|kijk\s+zo|gazo|straks\s+wel)\s+(5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|xxs|xs|std)\b/gi, "schedule $1");
+    s = s.replace(/\b(skedule|skedjul|skedjoel|schedul|scedule|schede|schedel|schouder|schouders|schotel|schotels|schaduw|schade|schaal|school|schoen|schakel|schild|schil|ketel|scheelt|scheel|schel|sheelt|sjeelt|schatje|schatjes|schetsje|schetje)\s+(5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|xxs|xs|std|\d+[a-z]?)\b/gi, "schedule $2");
     s = s.replace(/\b(?:voor\s+een\s+|volgens\s+een\s+|een\s+)?(?:cm|centimeter)\s+klasse\s*([ab])\b/gi, (_, kl) => `volgens EN-${kl.toUpperCase()}`);
     s = s.replace(/\b(hoeveel|aantal)\s+(afnames|afname|toename|opnamen|opnaam|opnaams)\b/gi, "$1 opnames");
     s = s.replace(/\b(straling\s*tijd|stralings\s*tijd|straal\s*tijd|straaltijd|stralingstijden|staling\s*steeds|straling\s*steeds|stalings\s*steeds|staling\s*tijd|stalings\s*tijd|stalingstijd|straling\s*staat|staling\s*staat|stralings\s*staat|straling\s*stad|staling\s*stad|straling\s*strijd|staling\s*strijd|straling\s*stijgt|staling\s*stijgt|verlichtingstijd|berichtingtijd|plichtingstijd|belichting\s*tijd|belichtings\s*tijd|schiet\s*tijd)\b/gi, "stralingstijd");
@@ -669,7 +669,7 @@
     // Curie & Selenium lookalikes (bijv. "30 Carry", "30 gereed", "chryslering" -> "Curie selenium", "cilinder in bron" -> "selenium bron")
     s = s.replace(/\b(\d+)\s*(?:carry|gereed|jullie)\b/gi, "$1 Curie");
     s = s.replace(/\bmisdaad\s+dat\s+jullie\b/gi, "is 30 Curie");
-    s = s.replace(/\b(?:chryslering|chrysler\s*ing|chrysler)\b/gi, "Curie selenium");
+    s = s.replace(/\b(?:chryslering|chrysler\s*ing|chrysler|chrysalania|chrysalenia|chrysalenium|chryselenia|crysalania|criselenium|kriselenium)\b/gi, "Curie selenium");
     s = s.replace(/\b(?:cilinder\s*in\s*bron|cilinder\s*inbron)\b/gi, "selenium bron");
     s = s.replace(/\b(cilinder\s*in|cilinder)\s+(?=bron|bronnen|isotoop|curie|ci\b)/gi, "selenium ");
     s = s.replace(/\b(cilinder\s*in)\b/gi, "selenium");
@@ -828,7 +828,7 @@
 
       // 4. Stralingstijd / Belichtingstijd / Buistabel / KV-regel / Kwadratenwet / Lascompensatie
       [/\b(betalingstijd|vertalingstijd|herhalingstijd|belastingstijd|bestralingstijd|verlichtingstijd|verrichtingstijd|inrichtingstijd|oprichtingstijd|toelichtingstijd|verplichtingstijd|stichtingstijd|richtingstijd|dalingstijd|bepalingstijd|schietteid|schijt\s*tijd)\b/gi, "stralingstijd"],
-      [/\b(hoe\s*lang|hoelang)\s+(?:moet|mag|kan|wil|zal|ga)\s+(?:ik|je|men|we)\s+(?:betalen|vertalen|herhalen|balen|halen|dwalen|malen|palen|gieten|genieten|verlichten|stichten|inrichten|oprichten|verrichten|verplichten)\b/gi, "hoe lang moet ik stralen"],
+      [/\b(hoe\s*lang|hoelang)\s+(?:moet|mag|kan|wil|zal|ga)\s+(?:ik|je|men|we)\s+(?:betalen|vertalen|herhalen|balen|halen|dwalen|malen|palen|gieten|genieten|verlichten|stichten|inrichten|oprichten|verrichten|verplichten|strada)\b/gi, "hoe lang moet ik stralen"],
       [/\b(moet|wil|kan|ga)\s+ik\s+(?:betalen|vertalen|herhalen|balen|malen)\s+(?=met|bij|op|voor)\b/gi, "$1 ik stralen "],
       [/\b(kwadraten\s*wet|kwadraat\s*wet|omgekeerde\s*kwadratenwet|kadratenwet|kwadraat\s*met|kwadraten\s*met)\b/gi, "kwadratenwet"],
       [/\b(las\s*compensatie|los\s*compensatie|lascombinatie|las\s*combinatie)\b/gi, "lascompensatie"],
