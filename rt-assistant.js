@@ -4005,7 +4005,7 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
   }
 
   // ==========================================================================
-  // MODULE: 04-calc-opnames-tijd-afzetting.js (3263 regels)
+  // MODULE: 04-calc-opnames-tijd-afzetting.js (3296 regels)
   // ==========================================================================
   // --- Rekenmodules ---
 
@@ -5803,13 +5803,21 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
     }
 
     // 3. Standaard situatie: combineer eventueel ontbrekende gegevens in 1 gerichte vraag (Q29 & Gesprek 1)
+    const heeftBekendeBron = Boolean(
+      params.bronType ||
+      params.bronTekst ||
+      params.brongrootte ||
+      /\b(se[-\s]?75|selenium|ir[-\s]?192|iridium|co[-\s]?60|kobalt|gamma|x[-\s]?ray|rontgen|röntgen|buis|balteau|ceram|yxlon|smart|evo|rondstraler)\b/i.test(lower)
+    );
+    const gammaFFD = De > 100 ? Math.round(De + 15) : null;
+    const xrayFFD = De > 100 ? Math.round(De + 150) : null;
     const voorgesteldeFFD = bepaalVoorgesteldeFFD(params, vraagTekst);
     const berekendeMin = (params.wanddikte && params.procedure && (params.brongrootte || params.bronTekst))
       ? bepaalNumeriekeMinFFD(params, vraagTekst)
       : null;
 
     let isVoorgesteldeFFDGebruikt = false;
-    if (!params.sfd && params.technique === "DWSI" && params.wanddikte && params.procedure && voorgesteldeFFD) {
+    if (!params.sfd && params.technique === "DWSI" && params.wanddikte && params.procedure && voorgesteldeFFD && heeftBekendeBron) {
       if (berekendeMin && berekendeMin > voorgesteldeFFD) {
         // Minimale FFD is groter dan voorgestelde FFD: niet automatisch invullen, RADI vraagt specifiek welke FFD gewenst is!
       } else {
@@ -5842,6 +5850,24 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
           return `Voor <strong>${diaLabel} (${params.wanddikte} mm dik, ${params.procedure})</strong> is de voorgestelde FFD bij contactopname <strong>${voorgesteldeFFD} mm</strong> (${ffdBasisTekst}), maar de normatieve minimale FFD volgens ${params.procedure} is <strong>${berekendeMin} mm</strong> (${(berekendeMin / 10).toFixed(1)} cm).<br><br>` +
                  `Met welke FFD wil je dat het aantal opnames wordt berekend?`;
         }
+        if (!heeftBekendeBron && gammaFFD && xrayFFD) {
+          if (chips) {
+            chips.push(`Se-75 / Ir-192 (${gammaFFD} mm FFD)`, `Röntgenbuis (${xrayFFD} mm FFD)`);
+            if (params.technique !== "DWSI") chips.push("Centraal / panoramisch");
+            chips.push("500 mm FFD", "600 mm FFD");
+          }
+          if (params.technique === "DWSI") {
+            return `Voor <strong>${diaLabel} (${params.wanddikte} mm dik, ${params.procedure}, DWSI)</strong> heb ik nog de <strong>FFD (focusafstand)</strong> nodig. Welke bron of focusafstand gebruik je?<br>` +
+                   `• <strong>Se-75 / Ir-192 (gammabron op de buis)</strong>: voorgestelde FFD <strong>${gammaFFD} mm</strong> (De + 15 mm)<br>` +
+                   `• <strong>Röntgenbuis</strong>: voorgestelde FFD <strong>${xrayFFD} mm</strong> (De + 150 mm)<br>` +
+                   `<small style="opacity:0.85;">Kies een methode hieronder of geef direct je eigen FFD (in mm of cm) op.</small>`;
+          }
+          return `Voor <strong>${diaLabel} (${params.wanddikte} mm dik, ${params.procedure})</strong> is het aantal opnames afhankelijk van de opstelling en gekozen <strong>FFD</strong>:<br>` +
+                 `• Gaat het om een <strong>DWSI opname van buitenaf (opstelling 13/14)</strong> of <strong>centraal/panoramisch (opstelling 5/A)</strong>?<br>` +
+                 `• Wat is bij DWSI de gekozen <strong>FFD</strong> (in mm of cm)?<br>` +
+                 `&nbsp;&nbsp;&ndash; <strong>Se-75 / Ir-192 (gammabron)</strong>: voorgestelde FFD <strong>${gammaFFD} mm</strong> (De + 15 mm)<br>` +
+                 `&nbsp;&nbsp;&ndash; <strong>Röntgenbuis</strong>: voorgestelde FFD <strong>${xrayFFD} mm</strong> (De + 150 mm)`;
+        }
         if (chips) {
           if (voorgesteldeFFD) {
             chips.push(`${voorgesteldeFFD} mm FFD`);
@@ -5866,10 +5892,14 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
       if (chips) {
         if (!params.wanddikte) chips.push("6 mm dik", "8 mm dik", "10 mm dik");
         if (!params.procedure) chips.push("Klasse B", "Klasse A", "ASME");
-        if (!params.sfd && voorgesteldeFFD) {
-          chips.push(`${voorgesteldeFFD} mm FFD`);
-          if (berekendeMin && berekendeMin > voorgesteldeFFD) {
-            chips.push(`${berekendeMin} mm FFD (min. ffd)`);
+        if (!params.sfd) {
+          if (!heeftBekendeBron && gammaFFD && xrayFFD) {
+            chips.push(`Se-75 / Ir-192 (${gammaFFD} mm FFD)`, `Röntgenbuis (${xrayFFD} mm FFD)`);
+          } else if (voorgesteldeFFD) {
+            chips.push(`${voorgesteldeFFD} mm FFD`);
+            if (berekendeMin && berekendeMin > voorgesteldeFFD) {
+              chips.push(`${berekendeMin} mm FFD (min. ffd)`);
+            }
           }
         }
         if (params.technique !== "DWSI") chips.push("Centraal / panoramisch");
@@ -5880,7 +5910,10 @@ Magnesium Zuiver,AZ31 / Zuiver Mg,Exotisch & Speciaal,0.05,0.08,0.10,0.12,1.74,U
       }
       if (!params.wanddikte) vragenLijst.push(`• Wat is de <strong>wanddikte</strong> (in mm)?`);
       if (!params.sfd) {
-        vragenLijst.push(`• Wat is de gekozen <strong>FFD</strong> (film-focusafstand in mm)${voorgesteldeFFD ? ` (voorgestelde FFD voor DWSI: <strong>${voorgesteldeFFD} mm</strong>)` : ""}?`);
+        const ffdHint = !heeftBekendeBron && gammaFFD && xrayFFD
+          ? ` (voorgesteld voor DWSI: <strong>${gammaFFD} mm</strong> voor Se-75/Ir-192 of <strong>${xrayFFD} mm</strong> voor röntgenbuis)`
+          : (voorgesteldeFFD ? ` (voorgestelde FFD voor DWSI: <strong>${voorgesteldeFFD} mm</strong>)` : "");
+        vragenLijst.push(`• Wat is de gekozen <strong>FFD</strong> (film-focusafstand in mm)${ffdHint}?`);
       }
       if (!params.procedure) vragenLijst.push(`• Volgens welke <strong>norm / kwaliteitsklasse</strong> (EN Klasse A, EN Klasse B of ASME)?`);
 

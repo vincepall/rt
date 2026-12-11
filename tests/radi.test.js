@@ -1161,6 +1161,39 @@ function laadRtAssistant() {
       RT.actiefGespreksGeheugen.bronType === "Se75" && RT.actiefGespreksGeheugen.activiteit === 25 && /Stralingstijd voor 12 duimer/.test(tChrys),
       tChrys + " | bron=" + RT.actiefGespreksGeheugen.bronType + " | ci=" + RT.actiefGespreksGeheugen.activiteit
     );
+
+    // DWSI zonder bron: mag niet stilzwijgend uitgaan van Se-75/Ir-192 (De+15), maar vraagt om focus met beide bron-chips
+    RT.resetGespreksGeheugen();
+    const rOpn1 = await RT.verwerkUniverseleVraag("Hoeveel opnames moet ik maken op een 4 duimer van 3 dik volgens klasse b");
+    const rOpn2 = await RT.verwerkUniverseleVraag("DWSI");
+    const tOpn2 = stripTags(rOpn2 && rOpn2.text);
+    assert(
+      "DWSI zonder bron vraagt om FFD en toont chips voor Se-75/Ir-192 (129 mm) en Röntgenbuis (264 mm)",
+      /129 mm/.test(tOpn2) &&
+        /264 mm/.test(tOpn2) &&
+        !/Minimaal aantal opnames/.test(tOpn2) &&
+        Array.isArray(rOpn2.chips) &&
+        rOpn2.chips.includes("Se-75 / Ir-192 (129 mm FFD)") &&
+        rOpn2.chips.includes("Röntgenbuis (264 mm FFD)"),
+      tOpn2 + " | chips=" + JSON.stringify(rOpn2.chips)
+    );
+    const rOpnXray = await RT.verwerkUniverseleVraag("Röntgenbuis (264 mm FFD)", { isChip: true });
+    const tOpnXray = stripTags(rOpnXray && rOpnXray.text);
+    assert(
+      "Chip 'Röntgenbuis (264 mm FFD)' op 4 duimer 3 dik EN-B -> 6 opnames",
+      /6 opnames/.test(tOpnXray) && /264 mm/.test(tOpnXray),
+      tOpnXray
+    );
+    RT.resetGespreksGeheugen();
+    await RT.verwerkUniverseleVraag("Hoeveel opnames moet ik maken op een 4 duimer van 3 dik volgens klasse b");
+    await RT.verwerkUniverseleVraag("DWSI");
+    const rOpnGamma = await RT.verwerkUniverseleVraag("Se-75 / Ir-192 (129 mm FFD)", { isChip: true });
+    const tOpnGamma = stripTags(rOpnGamma && rOpnGamma.text);
+    assert(
+      "Chip 'Se-75 / Ir-192 (129 mm FFD)' op 4 duimer 3 dik EN-B -> 5 opnames",
+      /5 opnames/.test(tOpnGamma) && /129 mm/.test(tOpnGamma),
+      tOpnGamma
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows
