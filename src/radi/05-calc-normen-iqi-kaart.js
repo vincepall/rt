@@ -90,8 +90,10 @@
         fOud = actiefGespreksGeheugen.maminFocusVan;
       }
     }
+    let isAannameOudeFocus = false;
     if (!fOud && fNieuw) {
       fOud = 80;
+      isAannameOudeFocus = true;
     }
     if (fOud && !fNieuw && params.sfd && Math.abs((params.sfd / 10) - fOud) > 0.5) {
       fNieuw = params.sfd / 10;
@@ -175,12 +177,14 @@
           }
         }
 
-        const baseFilmMa = (effectieveOudeFilm || "D7").toUpperCase();
+        const isAannameOudeFilmMa = Boolean(effectieveNieuweFilm && !effectieveOudeFilm);
+        const baseFilmMa = (effectieveOudeFilm || "D4").toUpperCase();
         if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilmMa) {
           const targetFilmMa = effectieveNieuweFilm.toUpperCase();
           const filmFactorMa = convertFilmTime(1000, baseFilmMa, targetFilmMa) / 1000;
           huidigMaMin *= filmFactorMa;
-          stappenHtml += `• Filmsoortwissel van <strong>${baseFilmMa} naar ${targetFilmMa}</strong>: factor <strong>${filmFactorMa.toFixed(2)}x</strong> &rarr; <strong>${huidigMaMin.toFixed(2)} mA&middot;min</strong><br>`;
+          const filmAannameMaTxt = isAannameOudeFilmMa ? ` <em>(aanname: beginfilm D4)</em>` : "";
+          stappenHtml += `• Filmsoortwissel van <strong>${baseFilmMa} naar ${targetFilmMa}</strong>${filmAannameMaTxt}: factor <strong>${filmFactorMa.toFixed(2)}x</strong> &rarr; <strong>${huidigMaMin.toFixed(2)} mA&middot;min</strong><br>`;
         }
 
         const eindMaMinStr = huidigMaMin.toFixed(2).replace(/\.00$/, "");
@@ -228,7 +232,8 @@
       const focusFactor = Math.pow(fNieuw / fOud, 2);
       tijdNaFocus = begintijdSec * focusFactor;
       const mmHint = params.sfd && Math.abs((params.sfd / 10) - fNieuw) < 0.5 ? ` (${params.sfd} mm uit geheugen)` : "";
-      focusTxt = `• Focusverandering van <strong>${fOud} naar ${fNieuw} cm FFD${mmHint}</strong>: factor <strong>${focusFactor.toFixed(2)}x</strong> &rarr; <strong>${formatSecondenKort(tijdNaFocus)}</strong><br>`;
+      const focusAannameTxt = isAannameOudeFocus ? ` <em>(aanname: beginfocus 80 cm)</em>` : "";
+      focusTxt = `• Focusverandering van <strong>${fOud} naar ${fNieuw} cm FFD${mmHint}</strong>${focusAannameTxt}: factor <strong>${focusFactor.toFixed(2)}x</strong> &rarr; <strong>${formatSecondenKort(tijdNaFocus)}</strong><br>`;
     }
 
     // Materiaalfactor
@@ -269,20 +274,22 @@
       }
     }
 
-    // Filmsoort wissel
+    // Filmsoort wissel (standaard aanname beginfilm = D4 indien niet opgegeven)
     let filmTxt = "";
     let eindTijdSec = tijdNaMat;
-    const baseFilm = (effectieveOudeFilm || "D7").toUpperCase();
+    const isAannameOudeFilm = Boolean(effectieveNieuweFilm && !effectieveOudeFilm);
+    const baseFilm = (effectieveOudeFilm || "D4").toUpperCase();
     let filmFactor = 1.0;
 
     if (effectieveNieuweFilm && effectieveNieuweFilm.toUpperCase() !== baseFilm) {
       const targetFilm = effectieveNieuweFilm.toUpperCase();
       filmFactor = convertFilmTime(1000, baseFilm, targetFilm) / 1000;
       eindTijdSec = convertFilmTime(tijdNaMat, baseFilm, targetFilm);
+      const filmAannameTxt = isAannameOudeFilm ? ` <em>(aanname: beginfilm D4)</em>` : "";
       if (toonAlleMateriaalOpties) {
-        filmTxt = `• Filmsoortwissel van <strong>${baseFilm} naar ${targetFilm}</strong>: factor <strong>${filmFactor.toFixed(2)}x</strong> (meegerekend in de opties hieronder)<br>`;
+        filmTxt = `• Filmsoortwissel van <strong>${baseFilm} naar ${targetFilm}</strong>${filmAannameTxt}: factor <strong>${filmFactor.toFixed(2)}x</strong> (meegerekend in de opties hieronder)<br>`;
       } else {
-        filmTxt = `• Filmsoortwissel van <strong>${baseFilm} naar ${targetFilm}</strong>: factor <strong>${filmFactor.toFixed(2)}x</strong> &rarr; <strong>${formatSecondenKort(eindTijdSec)}</strong><br>`;
+        filmTxt = `• Filmsoortwissel van <strong>${baseFilm} naar ${targetFilm}</strong>${filmAannameTxt}: factor <strong>${filmFactor.toFixed(2)}x</strong> &rarr; <strong>${formatSecondenKort(eindTijdSec)}</strong><br>`;
       }
       const altFilm = ["D4", "D5", "D7"].find((f) => f !== baseFilm && f !== targetFilm);
       if (altFilm) {
@@ -1699,27 +1706,39 @@
     }
 
     let enkelwandAlt = "";
-    if (!isEnkelwand && !params.diameter && params.wanddikte) {
-      let kvEnkel = 0;
-      let maxEnkel = 0;
-      if (materiaal === "Staal") {
-        kvEnkel = Math.round(100 + 8 * params.wanddikte);
-        maxEnkel = kvEnkel + 50;
-      } else if (materiaal === "Aluminium") {
-        kvEnkel = Math.round(50 + 2 * params.wanddikte);
-        maxEnkel = kvEnkel + 30;
-      } else if (materiaal === "HDPE") {
-        kvEnkel = Math.round(20 + 0.2 * params.wanddikte);
-        maxEnkel = kvEnkel;
-      }
-      const maxEnkelTxt = maxEnkel > kvEnkel ? ` (max. <strong>${maxEnkel} kV</strong>)` : "";
-      enkelwandAlt = `<br><small style="opacity:0.85;">Indien enkelwandig / plaat (${params.wanddikte} mm): <strong>${kvEnkel} kV</strong>${maxEnkelTxt}.</small>`;
-      if (chips) chips.push("Plaat / enkelwandig", "Buis dubbelwandig");
-    }
+    const isExplicietDubbelwand = Boolean(
+      params.diameter ||
+      params.technique === "DWSI" ||
+      params.technique === "DWDI" ||
+      /\b(dubbelwand|dubbelwandig|dwsi|dwdi|buis|pijp|leiding)\b/i.test(lower)
+    );
+    const toonBeideWandOpties = !params.doorstraaldeDikte && !isEnkelwand && !isExplicietDubbelwand && Boolean(params.wanddikte);
 
     let maminToelichting = "";
     if (/\b(mamin|ma[\*\-\s]*min|tijd|belichtingstijd)\b/i.test(lower)) {
       maminToelichting = `<br><small style="opacity:0.9;">💡 <em>Opmerking over mA&middot;minuten / belichtingstijd:</em> R.A.D.I. kan voor een röntgenbuis geen directe stralingstijd of mA&middot;min waarde geven omdat elke röntgenbuis een beetje anders is. Lees het vereiste aantal mA&middot;min af op de buistabel van de betreffende buis en reken deze via <a href="buistabel.html" class="ai-link" target="_blank">buistabel.html</a> om naar belichtingstijd.</small>`;
+    }
+
+    if (toonBeideWandOpties) {
+      const wt = params.wanddikte;
+      const calcKv = (d) => {
+        if (materiaal === "Aluminium") return { kv: Math.round(50 + 2 * d), max: Math.round(50 + 2 * d) + 30 };
+        if (materiaal === "HDPE") return { kv: Math.round(20 + 0.2 * d), max: Math.round(20 + 0.2 * d) };
+        return { kv: Math.round(100 + 8 * d), max: Math.round(100 + 8 * d) + 50 };
+      };
+      const kEnkel = calcKv(wt);
+      const kDubbel = calcKv(2 * wt);
+      const maxEnkelTxt = kEnkel.max > kEnkel.kv ? ` (max. ${kEnkel.max} kV)` : "";
+      const maxDubbelTxt = kDubbel.max > kDubbel.kv ? ` (max. ${kDubbel.max} kV)` : "";
+      if (chips) chips.push("Plaat / enkelwandig", "Buis dubbelwandig");
+      return `<div class="rt-ai-calc">` +
+             `• Materiaal &amp; wanddikte: <strong>${materiaal}</strong>, <strong>${wt} mm</strong><br>` +
+             `<div class="rt-ai-result" style="line-height:1.6;">` +
+             `• <strong>Enkelwandig (1 &times; ${wt} = ${wt} mm)</strong>: <strong>${kEnkel.kv} kV</strong>${maxEnkelTxt}<br>` +
+             `• <strong>Dubbelwandig (2 &times; ${wt} = ${(2 * wt).toFixed(1)} mm)</strong>: <strong>${kDubbel.kv} kV</strong>${maxDubbelTxt}` +
+             `</div>` +
+             `${maminToelichting}` +
+             `<small style="opacity:0.85; display:block; margin-top:6px;">(Berekend volgens <a href="kvregel.html" class="ai-link" target="_blank">kvregel.html</a>).</small></div>`;
     }
 
     const maxTekst = extraMax > 0 ? `<br>• Maximaal toegestaan (EN ISO 17636-1): <strong>${kv + extraMax} kV</strong>` : "";
@@ -1956,15 +1975,27 @@
       const p = initDatumStr.split("-");
       initDateObj = new Date(`${p[2]}-${p[1]}-${p[0]}`);
     } else {
+      let heeftBekendIsotoop = false;
       if (/ir[-\s]?192|iridium/i.test(lower) || params.bronType === "Ir192") {
         isotoop = "Ir192";
         halfwaardetijd = 74;
+        heeftBekendIsotoop = true;
       } else if (/co[-\s]?60|kobalt/i.test(lower) || params.bronType === "Co60") {
         isotoop = "Co60";
         halfwaardetijd = 1925;
-      } else {
+        heeftBekendIsotoop = true;
+      } else if (/se[-\s]?75|selenium|seleen/i.test(lower) || params.bronType === "Se75") {
         isotoop = "Se75";
         halfwaardetijd = 120;
+        heeftBekendIsotoop = true;
+      }
+
+      if (!heeftBekendIsotoop) {
+        if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+          actiefGespreksGeheugen.verwachtParameter = "bronType";
+        }
+        if (chips) chips.push("Se-75", "Ir-192", "Co-60");
+        return `Welk <strong>type bron</strong> (isotoop) gebruik je voor de vervalberekening: <strong>Se-75</strong> (T&frac12; = 120 dagen), <strong>Ir-192</strong> (T&frac12; = 74 dagen) of <strong>Co-60</strong>?`;
       }
 
       if (params.activiteit) {
@@ -2141,6 +2172,37 @@
     const t = params.wanddikte;
     const proc = params.procedure;
     const De = params.diameter;
+
+    const heeftExplicieteOpstelling = Boolean(
+      params._alleOptiesSub ||
+      params.technique ||
+      params.ovaaltje === "Ja" ||
+      params.isPlaat ||
+      params.optie === "1" ||
+      params.optie === "2" ||
+      De ||
+      /\b(plaat|enkelwand|enkelwandig|swsi|dwsi|dwdi|ovaal|centraal|excentrisch|buis|pijp|leiding)\b/i.test(vraagTekst || "")
+    );
+
+    if (!heeftExplicieteOpstelling) {
+      const haalDraadUitHtml = (html) => {
+        const m = String(html || "").match(/Vereist draadje:\s*<strong>([^<]+)<\/strong>/i);
+        return m ? m[1] : "-";
+      };
+      const wSwsi = haalDraadUitHtml(berekenBkiDraadje({ ...params, technique: "SWSI", _alleOptiesSub: true }, vraagTekst, []));
+      const wDwdi = haalDraadUitHtml(berekenBkiDraadje({ ...params, technique: "DWDI", _alleOptiesSub: true }, vraagTekst, []));
+      const wDwsi = haalDraadUitHtml(berekenBkiDraadje({ ...params, technique: "DWSI", _alleOptiesSub: true }, vraagTekst, []));
+      if (chips) chips.push("SWSI", "DWDI", "DWSI");
+      const bronInfoTxt = params.bronType && params.bronType !== "X-ray" ? ` (${params.bronTekst || params.bronType})` : "";
+      return `<div class="rt-ai-calc">` +
+             `• Wanddikte: <strong>${t} mm</strong> volgens <strong>${proc}</strong>${bronInfoTxt} (opstelling niet opgegeven — alle 3 opties):` +
+             `<div class="rt-ai-result" style="line-height:1.65;">` +
+             `• <strong>SWSI</strong> (enkelwand ${t.toFixed(1)} mm, BKI bronzijde): <strong>${wSwsi}</strong><br>` +
+             `• <strong>DWDI</strong> (dubbelwand ${(2 * t).toFixed(1)} mm, BKI bronzijde): <strong>${wDwdi}</strong><br>` +
+             `• <strong>DWSI</strong> (dubbelwand ${(2 * t).toFixed(1)} mm, BKI filmzijde): <strong>${wDwsi}</strong>` +
+             `</div>` +
+             `<small style="opacity:0.85; display:block; margin-top:6px;">Tik op <strong>SWSI</strong>, <strong>DWDI</strong> of <strong>DWSI</strong> hieronder om direct het bijbehorende visuele BKI-plaatje te zien. (Conform <a href="Draadjesv2.html" class="ai-link" target="_blank">Draadjesv2.html</a>).</small></div>`;
+    }
 
     let tech = "SWSI"; // Standaard SWSI (enkelwandig) tenzij een buisdiameter of specifieke dubbelwandige techniek is opgegeven
     if (params.technique === "DWSI") {
@@ -2909,45 +2971,41 @@
       return "Voor welke <strong>diameter leiding</strong> (bijv. 4 duimer, 6 duimer of mm) wil je een schietkaart samenstellen?";
     }
 
-    if (!params.wanddikte) {
+    // Schietkaart mag alléén gegenereerd worden als alle benodigde informatie bekend is
+    const ontbrekendKaart = [];
+    if (!params.diameter) ontbrekendKaart.push("diameter");
+    if (!params.wanddikte) ontbrekendKaart.push("wanddikte");
+    if (!params.procedure) ontbrekendKaart.push("procedure");
+    const heeftBronKaart = Boolean(params.bronTekst || params.bronType);
+    if (!heeftBronKaart) ontbrekendKaart.push("bron");
+    else if (!params.brongrootte) ontbrekendKaart.push("brongrootte");
+
+    if (ontbrekendKaart.length > 0) {
       if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
-        actiefGespreksGeheugen.verwachtParameter = "wanddikte";
+        actiefGespreksGeheugen.verwachtParameter = ontbrekendKaart[0];
       }
-      if (chips) chips.push("Schedule 40", "Schedule 80", "6 mm dik", "8 mm dik");
-      return `Wat is de <strong>wanddikte of schedule</strong> voor de ${formatMmNaarDuimLabel(params.diameter)}?`;
-    }
-
-    // Default norm naar EN-B indien niet opgegeven
-    if (!params.procedure) {
-      params.procedure = "EN-B";
-      if (actiefGespreksGeheugen) actiefGespreksGeheugen.procedure = "EN-B";
-    }
-
-    // Default bron naar Se-75 indien niet opgegeven
-    if (!params.bronTekst && !params.bronType) {
-      const seBron = (bronnenData || []).find(b => b.type === "Se75");
-      if (seBron) {
-        params.bronTekst = `${seBron.name} (${seBron.type}, ${seBron.size} mm)`;
-        params.bronType = "Se75";
-        params.brongrootte = seBron.size;
-        if (actiefGespreksGeheugen) {
-          actiefGespreksGeheugen.bronTekst = params.bronTekst;
-          actiefGespreksGeheugen.bronType = "Se75";
-          actiefGespreksGeheugen.brongrootte = seBron.size;
-        }
-      } else {
-        params.bronTekst = "Se-75";
-        params.bronType = "Se75";
-        params.brongrootte = 3;
-        if (actiefGespreksGeheugen) {
-          actiefGespreksGeheugen.bronTekst = "Se-75";
-          actiefGespreksGeheugen.bronType = "Se75";
-          actiefGespreksGeheugen.brongrootte = 3;
-        }
+      const kaartVragen = [];
+      if (ontbrekendKaart.includes("diameter")) {
+        kaartVragen.push("• Wat is de <strong>diameter</strong> van de leiding (bijv. 4 duimer, DN150 of in mm)?");
+        if (chips) chips.push("4 duimer", "6 duimer", "8 duimer");
       }
-    } else if (!params.brongrootte) {
-      params.brongrootte = 3;
-      if (actiefGespreksGeheugen) actiefGespreksGeheugen.brongrootte = 3;
+      if (ontbrekendKaart.includes("wanddikte")) {
+        kaartVragen.push("• Wat is de <strong>wanddikte</strong> of het <strong>schedule</strong>?");
+        if (chips) chips.push("Schedule 40", "Schedule 80", "6 mm dik", "8 mm dik");
+      }
+      if (ontbrekendKaart.includes("procedure")) {
+        kaartVragen.push("• Volgens welke <strong>norm / kwaliteitsklasse</strong> (EN Klasse A, EN Klasse B of ASME)?");
+        if (chips) chips.push("Klasse B", "Klasse A", "ASME");
+      }
+      if (ontbrekendKaart.includes("bron")) {
+        kaartVragen.push("• Welke <strong>bron of röntgenbuis</strong> gebruik je (incl. brongrootte)?");
+        if (chips) chips.push("Se-75 (3 mm)", "Ir-192 (2.8 mm)", "Balteau (2.5 mm)", "Yxlon 300 (3.0 mm)");
+      } else if (ontbrekendKaart.includes("brongrootte")) {
+        kaartVragen.push(`• Wat is de <strong>brongrootte</strong> (focusafmeting in mm) van ${params.bronTekst || params.bronType}?`);
+        if (chips) chips.push(...geefBrongrootteSuggestieChips(params.bronTekst, params.opstelling));
+      }
+      const bekendLabel = params.diameter ? ` voor <strong>${formatMmNaarDuimLabel(params.diameter)}${params.wanddikte ? ` (${params.wanddikte} mm dik)` : ""}</strong>` : "";
+      return `Om een complete en betrouwbare <strong>schietkaart</strong>${bekendLabel} te maken heb ik eerst alle gegevens nodig:<br>${kaartVragen.join("<br>")}`;
     }
 
     const De = params.diameter;
@@ -2966,9 +3024,9 @@
     } else if (params.optie === "2") {
       tech = "SWSI";
       opstellingNaam = "Opstelling 8 / B (SWSI Excentrisch)";
-    } else if (De < 100 && tech !== "SWSI") {
+    } else if (De <= 100 && tech !== "SWSI") {
       tech = "DWDI";
-      if (params.ovaaltje === "Nee") {
+      if (params.ovaaltje === "Nee" || t > 8) {
         opstellingNaam = "Opstelling 12 / G (DWDI superpositie loodrecht door de las)";
       } else {
         opstellingNaam = "Opstelling 11 / F (DWDI ovaaltje met verzet)";
@@ -2989,34 +3047,38 @@
     const minFfd = bepaalNumeriekeMinFFD(params, vraagTekst) || 0;
     const voorgesteldeFfd = bepaalVoorgesteldeFFD(params, vraagTekst) || 0;
 
-    // Gekozen FFD
+    // Gekozen FFD (ook verplicht uitvragen als FFD nog niet bekend is en het niet centraal is)
     let gekozenFfd = params.sfd;
     if (!gekozenFfd || isNaN(gekozenFfd)) {
-      if (minFfd > 0 && voorgesteldeFfd > 0 && minFfd > voorgesteldeFfd) {
+      if (params.optie === "1" || isRondstralerKaart) {
+        gekozenFfd = Math.round(De / 2);
+        params.sfd = gekozenFfd;
+        if (actiefGespreksGeheugen) actiefGespreksGeheugen.sfd = gekozenFfd;
+      } else {
         if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
           actiefGespreksGeheugen.verwachtParameter = "sfd";
         }
         if (chips) {
-          chips.push(`${voorgesteldeFfd} mm FFD`, `${minFfd} mm FFD (min. ffd)`);
+          if (voorgesteldeFfd > 0) chips.push(`${voorgesteldeFfd} mm FFD`);
+          if (minFfd > 0 && minFfd !== voorgesteldeFfd) chips.push(`${minFfd} mm FFD (min. ffd)`);
+          chips.push("500 mm FFD", "600 mm FFD");
         }
-        const isXrayKaart = params.bronType === "X-ray" || params.bronType === "Rontgen" || (params.bronTekst && /x[-\s]?ray|rontgen|röntgen|buis|balteau|ceram|yxlon|smart|evo/i.test(params.bronTekst));
-        const ffdBasisKaart = (params.optie === "1" || isRondstralerKaart) ? "halve diameter, centraal" : (isXrayKaart ? "diameter + 150 mm, X-ray" : "diameter + 15 mm");
-        return `Voor een complete schietkaart van <strong>${diaLabel} (${t} mm dik, ${proc})</strong> is de voorgestelde ${(params.optie === "1" || isRondstralerKaart) ? "centrale FFD" : "contact-FFD"} <strong>${voorgesteldeFfd} mm</strong> (${ffdBasisKaart}), maar de normatieve minimale FFD volgens ${proc} is <strong>${minFfd} mm</strong> (${(minFfd / 10).toFixed(1)} cm).<br><br>Met welke FFD wil je de schietkaart samenstellen?`;
+        const ffdOptiesTxt = [];
+        if (voorgesteldeFfd > 0) ffdOptiesTxt.push(`voorgestelde contact-FFD: <strong>${voorgesteldeFfd} mm</strong>`);
+        if (minFfd > 0) ffdOptiesTxt.push(`normatieve min. FFD (${proc}): <strong>${minFfd} mm</strong>`);
+        return `Voor de complete schietkaart van <strong>${diaLabel} (${t} mm dik, ${proc}, ${params.bronTekst || params.bronType})</strong> heb ik nog de gekozen <strong>FFD (focusafstand)</strong> nodig${ffdOptiesTxt.length ? ` (${ffdOptiesTxt.join(" | ")})` : ""}.<br><br>Met welke FFD wil je de schietkaart samenstellen?`;
       }
-      gekozenFfd = voorgesteldeFfd > 0 ? voorgesteldeFfd : (minFfd > 0 ? minFfd : 0);
-      params.sfd = gekozenFfd;
-      if (actiefGespreksGeheugen) actiefGespreksGeheugen.sfd = gekozenFfd;
     }
 
     // Bereken aantal opnames
     const opnTekst = berekenAantalOpnames(params, vraagTekst);
     const mOpn = opnTekst.match(/<strong>(\d+)\s+opname[s]?<\/strong>/i) || opnTekst.match(/(\d+)\s+opname[s]?/i);
-    const aantalOpnames = mOpn ? mOpn[1] : "6";
+    const aantalOpnames = mOpn ? mOpn[1] : "Zie opnameberekening";
 
     // Bereken BKI draadje
     const draadTekst = berekenBkiDraadje(params, vraagTekst);
     const mDraad = draadTekst.match(/Vereist draadje:\s*<strong>([^<]+)<\/strong>/i);
-    const vereistDraadje = mDraad ? mDraad[1] : "W11";
+    const vereistDraadje = mDraad ? mDraad[1] : "Zie BKI-tabel";
     const bkiPositie = (tech === "DWSI") ? "Filmzijde" : "Bronzijde";
 
     // Zwarting

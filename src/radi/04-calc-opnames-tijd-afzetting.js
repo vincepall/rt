@@ -630,8 +630,9 @@
       }
       const effIso = hasIso ? Iso : 0;
 
-      // Bereken FFD conform onstreamffd.html (als klasse niet gespecificeerd is, default naar TB en toon TA ter vergelijking)
-      const effKlasse = klasse || "tb";
+      // Bereken FFD conform onstreamffd.html (als klasse niet gespecificeerd is, standaard TA aanhouden en duidelijk vermelden)
+      const isStandaardTaAangenomen = !klasse;
+      const effKlasse = klasse || "ta";
       const isDWSI = techniek !== "tangentiaal" && De >= 150;
       let OFD = De + effIso;
       let ofdInfo = "";
@@ -688,7 +689,8 @@
         altFFD = Math.round((b * OFD) / (altKlasse === "tb" ? 0.3 : 0.6));
       }
 
-      let resp = `Voor ${diaLabel} bij een onstream opname conform ${techniek === "tangentiaal" ? "Tangentiaal (RT21021)" : `Dubbelwand (${isDWSI ? "DWSI" : "DWDI"} RT21022)`}, Klasse ${effKlasse.toUpperCase()} met focus ${b} mm${effIso > 0 ? ` en ${effIso} mm isolatie` : " (ongeïsoleerd)"}:<br>` +
+      const klasseAannameTxt = isStandaardTaAangenomen ? " (standaard aangenomen)" : "";
+      let resp = `Voor ${diaLabel} bij een onstream opname conform ${techniek === "tangentiaal" ? "Tangentiaal (RT21021)" : `Dubbelwand (${isDWSI ? "DWSI" : "DWDI"} RT21022)`}, <strong>Klasse ${effKlasse.toUpperCase()}</strong>${klasseAannameTxt} met focus ${b} mm${effIso > 0 ? ` en ${effIso} mm isolatie` : " (ongeïsoleerd)"}:<br>` +
                  `• <strong>Minimale FFD: ${(ffdAfgerond / 10).toFixed(1)} cm</strong> (${ffdAfgerond} mm).<br>` +
                  `<span class="rt-tts-summary" style="display:none">Minimaal ${(ffdAfgerond / 10).toFixed(1)} cm</span>` +
                  `• ${techniek === "tangentiaal" ? `PDD: ${PDD.toFixed(1)} mm (geometrische bundeleis ffd₁ = ${Math.round(ffd1)} mm, toelaatbare onscherpte ffd₂ = ${Math.round(ffd2)} mm bij Ug ${effKlasse === "tb" ? "0.3" : "0.6"} mm).` : `OFD: ${ofdInfo}${isDWSI ? ` (Ug ${effKlasse === "tb" ? "0.3" : "0.6"} mm vereist min. ${Math.round(ffdOnscherpte)} mm FFD, fysieke contact-FFD buitenkant buis is ${Math.round(ffdFysiek)} mm)` : ` (toelaatbare onscherpte bij Ug ${effKlasse === "tb" ? "0.3" : "0.6"} mm)`}.`}<br>` +
@@ -800,15 +802,19 @@
       }
     }
 
+    const taAannameLabel = !klasse ? " (standaard aangenomen)" : "";
+    if (!klasse && chips && !chips.includes("Klasse TB")) {
+      chips.push("Klasse TB");
+    }
     if (isWmaxVraag) {
       regels.push(
         `Voor ${diaLabel} van ${t} mm dik is de doorstraalde wanddikte:<br>` +
         `• <span class="rt-ai-result">Wmax = ${wmax.toFixed(1)} mm</span> (berekend conform <a href="bronkeuze2.html" class="ai-link" target="_blank">bronkeuze2.html</a>).<br>` +
-        `• Toegestane bron(nen) (${techniek === "tangentiaal" ? "Tangentiaal RT21021" : "Dubbelwand RT21022"}, klasse ${effectiveKlasse.toUpperCase()}): <span class="rt-ai-result">${geformatteerdeBronnen}</span>.${waarschuwing}`
+        `• Toegestane bron(nen) (${techniek === "tangentiaal" ? "Tangentiaal RT21021" : "Dubbelwand RT21022"}, klasse ${effectiveKlasse.toUpperCase()}${taAannameLabel}): <span class="rt-ai-result">${geformatteerdeBronnen}</span>.${waarschuwing}`
       );
     } else {
       regels.push(
-        `Onstream ${techniek.toUpperCase()} (${techniek === "tangentiaal" ? "RT21021" : "RT21022"}, klasse ${effectiveKlasse.toUpperCase()}) voor ${diaLabel} van ${t} mm dik:<br>` +
+        `Onstream ${techniek.toUpperCase()} (${techniek === "tangentiaal" ? "RT21021" : "RT21022"}, klasse ${effectiveKlasse.toUpperCase()}${taAannameLabel}) voor ${diaLabel} van ${t} mm dik:<br>` +
         `• Doorstraalde dikte Wmax = <strong>${wmax.toFixed(1)} mm</strong>.<br>` +
         `• Toegestane bron(nen): <span class="rt-ai-result">${geformatteerdeBronnen}</span>.${waarschuwing}`
       );
@@ -961,8 +967,8 @@
         b = 2.8;
       } else if (params.bronType === "Co60" || (params.bronTekst && /co[-\s]?60|kobalt/i.test(params.bronTekst))) {
         b = 3.5;
-      } else if (params.bronType === "X-ray" || (params.bronTekst && /x[-\s]?ray|rontgen|röntgen|buis/i.test(params.bronTekst))) {
-        b = 1.0;
+      } else if (params.bronType === "X-ray" || params.bronType === "Rontgen" || (params.bronTekst && /x[-\s]?ray|rontgen|röntgen|buis/i.test(params.bronTekst))) {
+        b = 3.0;
       } else {
         b = 3.0;
       }
@@ -974,7 +980,7 @@
       const klasse = (
         params.onstreamKlasse ||
         (params.procedure && /tb/i.test(params.procedure) ? "tb" : (params.procedure && /ta/i.test(params.procedure) ? "ta" : "")) ||
-        (/\btb\b/i.test(lower) ? "tb" : (/\bta\b/i.test(lower) ? "ta" : "tb"))
+        (/\btb\b/i.test(lower) ? "tb" : (/\bta\b/i.test(lower) ? "ta" : "ta"))
       ).toLowerCase();
 
       const techniek =
@@ -2332,7 +2338,28 @@
       const t = params.wanddikte;
       const b = params.brongrootte;
       const proc = params.procedure;
-      const isXray = params.source === "X-ray" || params.bronType === "X-ray" || (params.bronTekst && params.bronTekst.toLowerCase().includes("x-ray"));
+      const isXray =
+        params.source === "X-ray" ||
+        params.bronType === "X-ray" ||
+        params.bronType === "Rontgen" ||
+        (params.bronTekst && /x[-\s]?ray|rontgen|röntgen|buis|balteau|ceram|yxlon|smart|evo|rondstraler/i.test(params.bronTekst)) ||
+        /\b(x[-\s]?ray|rontgen|röntgen|röntgenbuis|rontgenbuis|balteau|ceram|yxlon|smart\s*evo|rondstraler)\b/i.test(lower);
+      const isGamma =
+        params.bronType === "Se75" ||
+        params.bronType === "Ir192" ||
+        params.bronType === "Co60" ||
+        (params.bronTekst && /se[-\s]?75|selenium|ir[-\s]?192|iridium|co[-\s]?60|kobalt|gamma|isotoop/i.test(params.bronTekst)) ||
+        /\b(se[-\s]?75|selenium|ir[-\s]?192|iridium|co[-\s]?60|kobalt|gamma|gammabron)\b/i.test(lower);
+      if (!isXray && !isGamma) {
+        if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
+          actiefGespreksGeheugen.verwachtParameter = "bronType";
+        }
+        if (chips) chips.push("Gammabron (Se-75 / Ir-192)", "Röntgenbuis (Balteau / Yxlon)");
+        return `Om te bepalen of een excentrische opstelling (opstelling 8 / B) op <strong>${diaLabel}</strong> (${t} mm dik, focus ${b} mm, ${proc}) is toegestaan, moet ik weten welk <strong>brontype</strong> je gebruikt:<br>` +
+               `• <strong>Gammabron (Se-75 / Ir-192)</strong>: offset <strong>10 mm</strong> in de buis<br>` +
+               `• <strong>Röntgenbuis</strong>: offset <strong>170 mm</strong> in de buis<br>` +
+               `Welk brontype gebruik je?`;
+      }
       const offset = isXray ? 170 : 10;
       const maxExcentrischFFDAllowed = De - (t + offset);
 
@@ -2485,6 +2512,7 @@
 
     let b = params.brongrootte;
     let fallbackFocusLabel = "";
+    let isStandaardXrayFocus = false;
     if (!b) {
       if (params.bronType === "Se75" || (params.bronTekst && /se[-\s]?75|selenium|seleen/i.test(params.bronTekst))) {
         b = 3.0;
@@ -2492,6 +2520,15 @@
       } else if (params.bronType === "Ir192" || (params.bronTekst && /ir[-\s]?192|iridium/i.test(params.bronTekst))) {
         b = 2.8;
         fallbackFocusLabel = " (standaard 2.8 mm focus voor Ir-192)";
+      } else if (
+        params.bronType === "X-ray" ||
+        params.bronType === "Rontgen" ||
+        (params.bronTekst && /x[-\s]?ray|rontgen|röntgen|buis/i.test(params.bronTekst)) ||
+        /\b(x[-\s]?ray|rontgen|röntgen|röntgenbuis|rontgenbuis)\b/i.test(lower)
+      ) {
+        b = 3.0;
+        isStandaardXrayFocus = true;
+        fallbackFocusLabel = " (standaard 3.0 mm focus voor röntgenbuis — pas aan via de chips hieronder indien anders)";
       } else {
         if (typeof actiefGespreksGeheugen !== "undefined" && actiefGespreksGeheugen) {
           actiefGespreksGeheugen.verwachtParameter = "brongrootte";
@@ -2555,6 +2592,10 @@
     } else if (vraagtGenoegFocus) {
       prefix = `Om te controleren of je voldoende focus hebt, moet ik weten welke FFD (film-focusafstand) je wilt aanhouden. De minimaal vereiste FFD volgens ${proc} is <strong>${minFfd} mm</strong>.<br><br>`;
       if (chips) chips.push(`FFD ${minFfd} mm`, `FFD ${minFfd + 50} mm`, `FFD ${minFfd + 100} mm`);
+    }
+
+    if (isStandaardXrayFocus && chips) {
+      chips.push("Smart EVO (1.0 mm)", "Balteau (2.5 mm)", "Yxlon 300 (3.0 mm)", "Ceram35P (4.0 mm)", "Rondstraler (5.0 mm)");
     }
 
     const minFfdCm = (minFfd / 10).toFixed(1);
@@ -3067,9 +3108,11 @@
     }
 
     // Fallback als defect niet herkend is
+    let isFallbackGaspit = false;
     if (!gekozenDefect) {
       if (params.wanddikte) {
         gekozenDefect = LASFOUT_DATA.find((d) => d.code === "2011");
+        isFallbackGaspit = true;
       } else {
         if (chips) {
           chips.push("Gaspit (2011)", "Slakinsluitsel (301)", "Bindingsfout (401)", "Nestporositeit (2013)", "lasfout.html");
@@ -3110,7 +3153,11 @@
     }
 
     if (chips) {
-      chips.push("EN Level 1", "EN Level 2", "EN Level 3", "ASME", "Nestporositeit (2013)", "lasfout.html");
+      if (isFallbackGaspit) {
+        chips.push("Slakinsluitsel (301)", "Bindingsfout (401)", "Onvolledige doorlassing (402)", "Scheur (100)", "Nestporositeit (2013)", "Randinkarteling (5011)");
+      } else {
+        chips.push("EN Level 1", "EN Level 2", "EN Level 3", "ASME", "Nestporositeit (2013)", "lasfout.html");
+      }
     }
 
     if (!t) {
@@ -3259,25 +3306,28 @@
     const cEN3 = getCriteriaVoorNorm("en3", t, wp);
     const cASME = getCriteriaVoorNorm("asme", t, wp);
 
-    let antwoord = "";
+    const fallbackWaarschuwing = isFallbackGaspit
+      ? `<div style="margin-bottom:8px; padding:6px 10px; background:rgba(245,223,77,0.12); border-left:3px solid #F5DF4D; border-radius:4px; font-size:0.9rem;">ℹ️ <strong>Type lasfout niet herkend</strong> — hieronder staan standaard de criteria voor <strong>Gaspit (2011)</strong>. Bedoelde je een andere lasfout? Klik op een chip hieronder.</div>`
+      : "";
+    let antwoord = fallbackWaarschuwing;
     if (norm === "en1") {
-      antwoord = `Volgens <strong>EN Level 1</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
+      antwoord += `Volgens <strong>EN Level 1</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
                  `• Maximaal toelaatbaar: <span class="rt-ai-result">${cEN1.eis}</span><br>` +
                  `• Formule / eis: <em>${cEN1.detail}</em><br><br>`;
     } else if (norm === "en2") {
-      antwoord = `Volgens <strong>EN Level 2</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
+      antwoord += `Volgens <strong>EN Level 2</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
                  `• Maximaal toelaatbaar: <span class="rt-ai-result">${cEN2.eis}</span><br>` +
                  `• Formule / eis: <em>${cEN2.detail}</em><br><br>`;
     } else if (norm === "en3") {
-      antwoord = `Volgens <strong>EN Level 3</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
+      antwoord += `Volgens <strong>EN Level 3</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
                  `• Maximaal toelaatbaar: <span class="rt-ai-result">${cEN3.eis}</span><br>` +
                  `• Formule / eis: <em>${cEN3.detail}</em><br><br>`;
     } else if (norm === "asme") {
-      antwoord = `Volgens <strong>ASME Sec VIII Div 1 (UW-51/UW-52)</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
+      antwoord += `Volgens <strong>ASME Sec VIII Div 1 (UW-51/UW-52)</strong> bij een wanddikte van <strong>${t} mm</strong> is voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> toelaatbaar:<br>` +
                  `• Maximaal toelaatbaar: <span class="rt-ai-result">${cASME.eis}</span><br>` +
                  `• Formule / eis: <em>${cASME.detail}</em><br><br>`;
     } else {
-      antwoord = `Acceptatiecriteria voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> bij wanddikte <strong>${t} mm</strong>:<br><br>`;
+      antwoord += `Acceptatiecriteria voor <strong>${gekozenDefect.nl} (code ${gekozenDefect.code})</strong> bij wanddikte <strong>${t} mm</strong>:<br><br>`;
     }
 
     // Overzichtstabel per norm

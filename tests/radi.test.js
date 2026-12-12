@@ -1035,7 +1035,7 @@ function laadRtAssistant() {
       rBkiEn.text.slice(0, 300)
     );
     RT.resetGespreksGeheugen();
-    const rBkiAsme = await RT.verwerkUniverseleVraag("welk draadje moet ik zien bij 10 mm wanddikte volgens ASME?");
+    const rBkiAsme = await RT.verwerkUniverseleVraag("welk draadje moet ik zien op een plaat van 10 mm wanddikte volgens ASME?");
     assert(
       "Draadjes-vraag ASME: toont visuele ASME BKI-kaart(en) (Set 1B) met gehighlight draadje en positienummer",
       /rt-iqi-cards-wrapper/.test(rBkiAsme.text) &&
@@ -1193,6 +1193,126 @@ function laadRtAssistant() {
       "Chip 'Se-75 / Ir-192 (129 mm FFD)' op 4 duimer 3 dik EN-B -> 5 opnames",
       /5 opnames/.test(tOpnGamma) && /129 mm/.test(tOpnGamma),
       tOpnGamma
+    );
+
+    // Audit-aanscherpingen (v98): geen gevaarlijke stille aannames meer
+    // 1. Röntgenbuis standaard 3.0 mm + chips om te wisselen
+    RT.resetGespreksGeheugen();
+    const rXray3 = await RT.verwerkUniverseleVraag("wat is de minimale ffd op een plaat van 10 dik met een röntgenbuis volgens klasse b");
+    const tXray3 = stripTags(rXray3 && rXray3.text);
+    assert(
+      "1. Röntgenbuis zonder type gebruikt standaard 3.0 mm focus + toont buis-chips",
+      /3 mm|3\.0 mm/.test(tXray3) &&
+        /standaard 3\.0 mm focus voor röntgenbuis/i.test(tXray3) &&
+        Array.isArray(rXray3.chips) &&
+        rXray3.chips.includes("Smart EVO (1.0 mm)") &&
+        rXray3.chips.includes("Balteau (2.5 mm)"),
+      tXray3 + " | chips=" + JSON.stringify(rXray3.chips)
+    );
+
+    // 2. Onstream zonder klasse -> standaard TA (consequent) + duidelijk vermeld + chip Klasse TB
+    RT.resetGespreksGeheugen();
+    const rOnsTa = await RT.verwerkUniverseleVraag("wat is de minimale onstream ffd voor een 6 duimer met 3 mm focus");
+    const tOnsTa = stripTags(rOnsTa && rOnsTa.text);
+    assert(
+      "2. Onstream zonder klasse gebruikt standaard Klasse TA + vermeldt dit + chip Klasse TB",
+      /Klasse TA \(standaard aangenomen\)/i.test(tOnsTa) &&
+        Array.isArray(rOnsTa.chips) &&
+        rOnsTa.chips.includes("Klasse TB"),
+      tOnsTa + " | chips=" + JSON.stringify(rOnsTa.chips)
+    );
+
+    // 3. Bronverval zonder isotoop -> vraagt eerst welk type bron
+    RT.resetGespreksGeheugen();
+    const rVervalVraag = await RT.verwerkUniverseleVraag("ik heb een bron van 30 curie, hoeveel curie is dat over 60 dagen");
+    const tVervalVraag = stripTags(rVervalVraag && rVervalVraag.text);
+    assert(
+      "3. Bronverval zonder isotoop vraagt eerst welk type bron (Se-75 / Ir-192 / Co-60)",
+      /Welk type bron/i.test(tVervalVraag) &&
+        Array.isArray(rVervalVraag.chips) &&
+        rVervalVraag.chips.includes("Se-75") &&
+        rVervalVraag.chips.includes("Ir-192"),
+      tVervalVraag + " | chips=" + JSON.stringify(rVervalVraag.chips)
+    );
+
+    // 4. BKI-draadje zonder opstelling -> toont alle 3 opties (SWSI, DWDI, DWSI)
+    RT.resetGespreksGeheugen();
+    const rBki3 = await RT.verwerkUniverseleVraag("welk draadje moet ik zien bij 8 mm dik volgens klasse b");
+    const tBki3 = stripTags(rBki3 && rBki3.text);
+    assert(
+      "4. BKI-draadje zonder opstelling toont alle 3 opties: SWSI, DWDI en DWSI + chips",
+      /SWSI/.test(tBki3) &&
+        /DWDI/.test(tBki3) &&
+        /DWSI/.test(tBki3) &&
+        Array.isArray(rBki3.chips) &&
+        rBki3.chips.includes("SWSI") &&
+        rBki3.chips.includes("DWDI") &&
+        rBki3.chips.includes("DWSI"),
+      tBki3 + " | chips=" + JSON.stringify(rBki3.chips)
+    );
+
+    // 5. Focus- & filmverandering default 80 cm & D4 met duidelijke aanname-vermelding
+    RT.resetGespreksGeheugen();
+    const rFocAanname = await RT.verwerkUniverseleVraag("ik straal 2 minuten, hoelang op 120 cm focus naar D5");
+    const tFocAanname = stripTags(rFocAanname && rFocAanname.text);
+    assert(
+      "5. Focusverandering zonder beginfocus/film neemt 80 cm & D4 aan en vermeldt dit duidelijk",
+      /aanname: beginfocus 80 cm/i.test(tFocAanname) &&
+        /aanname: beginfilm D4/i.test(tFocAanname) &&
+        /D4 naar D5/.test(tFocAanname),
+      tFocAanname
+    );
+
+    // 6. Excentrische opstelling zonder brontype -> vraagt welk brontype
+    RT.resetGespreksGeheugen();
+    const rExc = await RT.verwerkUniverseleVraag("mag ik een 12 duimer van 8 dik excentrisch schieten met 3 mm brongrootte volgens klasse b");
+    const tExc = stripTags(rExc && rExc.text);
+    assert(
+      "6. Excentrische opstelling zonder brontype vraagt eerst gammabron vs röntgenbuis",
+      /brontype/i.test(tExc) &&
+        /offset 10 mm/i.test(tExc) &&
+        /offset 170 mm/i.test(tExc) &&
+        Array.isArray(rExc.chips) &&
+        rExc.chips.includes("Gammabron (Se-75 / Ir-192)") &&
+        rExc.chips.includes("Röntgenbuis (Balteau / Yxlon)"),
+      tExc + " | chips=" + JSON.stringify(rExc.chips)
+    );
+
+    // 7. Lasfout niet herkend met bekende wanddikte -> toont gaspit + melding + chips voor andere lasfouten
+    RT.resetGespreksGeheugen();
+    const rLasFallback = await RT.verwerkUniverseleVraag("wat is de acceptatie norm voor een onbekende lasfout bij 10 mm dik");
+    const tLasFallback = stripTags(rLasFallback && rLasFallback.text);
+    assert(
+      "7. Lasfout fallback toont Gaspit (2011) met melding + chips voor andere lasfouten",
+      /Type lasfout niet herkend/i.test(tLasFallback) &&
+        /Gaspit/i.test(tLasFallback) &&
+        Array.isArray(rLasFallback.chips) &&
+        rLasFallback.chips.includes("Slakinsluitsel (301)") &&
+        rLasFallback.chips.includes("Bindingsfout (401)") &&
+        rLasFallback.chips.includes("Scheur (100)"),
+      tLasFallback + " | chips=" + JSON.stringify(rLasFallback.chips)
+    );
+
+    // 8. Schietkaart zonder volledige info -> vraagt alle ontbrekende gegevens uit
+    RT.resetGespreksGeheugen();
+    const rKaart = await RT.verwerkUniverseleVraag("maak een schietkaart voor een 6 duimer van 7.1 dik");
+    const tKaart = stripTags(rKaart && rKaart.text);
+    assert(
+      "8. Schietkaart zonder norm en bron vraagt ontbrekende gegevens uit i.p.v. te gokken",
+      /norm \/ kwaliteitsklasse/i.test(tKaart) &&
+        /bron of röntgenbuis/i.test(tKaart) &&
+        !/Vereist BKI draadje/i.test(tKaart),
+      tKaart
+    );
+
+    // 9. KV-regel zonder enkel/dubbelwand -> toont beide kV-waardes
+    RT.resetGespreksGeheugen();
+    const rKvBeide = await RT.verwerkUniverseleVraag("hoeveel kv mag ik bij 10 mm dik");
+    const tKvBeide = stripTags(rKvBeide && rKvBeide.text);
+    assert(
+      "9. KV-regel zonder enkel/dubbelwand toont zowel enkelwand (180 kV) als dubbelwand (260 kV)",
+      /Enkelwandig.*180 kV/i.test(tKvBeide) && /Dubbelwandig.*260 kV/i.test(tKvBeide),
+      tKvBeide
     );
   }
 
