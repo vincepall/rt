@@ -1314,6 +1314,18 @@ function laadRtAssistant() {
       /Enkelwandig.*180 kV/i.test(tKvBeide) && /Dubbelwandig.*260 kV/i.test(tKvBeide),
       tKvBeide
     );
+
+    // Aan elkaar geschreven schedule zoals "dn50 sch10s" -> geeft wanddikte terug en geen 10s stralingstijd
+    RT.resetGespreksGeheugen();
+    const rSch10s = await RT.verwerkUniverseleVraag("Wat is de wanddikte van een dn50 sch10s");
+    const tSch10s = stripTags(rSch10s && rSch10s.text);
+    assert(
+      "Aan elkaar geschreven 'dn50 sch10s' geeft wanddikte (2.77 mm) en parset '10s' niet als 10 seconden",
+      /2\.77 mm/.test(tSch10s) &&
+        /10S/i.test(tSch10s) &&
+        RT.actiefGespreksGeheugen.focusBegintijdSec === null,
+      tSch10s + " | tijd=" + RT.actiefGespreksGeheugen.focusBegintijdSec
+    );
   }
 
   // 4. Multi-Turn Geheugen, Bron-Dropdown & Chip-Flows

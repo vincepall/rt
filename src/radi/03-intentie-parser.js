@@ -2,7 +2,8 @@
   function bepaalVraagIntenties(tekst) {
     const lower = tekst.toLowerCase();
     const intenties = [];
-    const heeftTijdSeenheid = /\b\d+(?:[.,]\d+)?\s*(?:minuut|minuten|min\b|sec\b|seconden)\b|\b\d+\s*m\s*\d{1,2}\s*s\b|\b\d+:\d{2}\b|\b\d+(?:[.,]\d+)?s\b/i.test(lower);
+    const lowerZonderSch = lower.replace(/\b(?:schedule|sch)\s*(?:5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|std|xs|xxs)\b/gi, " ");
+    const heeftTijdSeenheid = /\b\d+(?:[.,]\d+)?\s*(?:minuut|minuten|min\b|sec\b|seconden)\b|\b\d+\s*m\s*\d{1,2}\s*s\b|\b\d+:\d{2}\b|\b\d+(?:[.,]\d+)?s\b/i.test(lowerZonderSch);
     const heeftVanNaar =
       /\b(?:van|vanuit)\s+\S+.*?\b(?:naar|tot)\b/i.test(lower) ||
       /\b(?:wissel|focusverandering|kwadratenwet|oude\s+(?:focus|ffd|tijd|ci|curie)|nieuwe\s+(?:focus|ffd|tijd|ci|curie)|vorig\s+jaar|vroeger|eerst)\b/i.test(lower) ||
@@ -367,9 +368,9 @@
 
     // Schedule Wanddiktes & Buisafmetingen (ASME B36.10M / B36.19M)
     const isScheduleVraag =
-      (/\b(schedule|schedules|sch\b|std|xs\b|xxs)\b/i.test(lower) &&
+      (/\b(?:schedule|schedules|sch(?:\b|(?=\d|std|xs|xxs))|std\b|xs\b|xxs\b)/i.test(lower) &&
         /\b(wanddikte|dikte|dik|tabel|maten|afmetingen?|buitendiameter|binnendiameter|welke|wat\s+is|hoe\s+dik)\b/i.test(lower)) ||
-      /\b(?:wat\s+is\s+de\s+)?(?:wand)?dikte\s+van\s+(?:een\s+)?\d+.*(?:schedule|sch\b)/i.test(lower) ||
+      /\b(?:wat\s+is\s+de\s+)?(?:wand)?dikte\s+van\s+(?:een\s+)?(?:dn\s*)?\d+.*(?:schedule|sch(?:\b|(?=\d|std|xs|xxs)))/i.test(lower) ||
       /\b(schedule\s*tabel|piping\s*schedule|pipe\s*schedule)\b/i.test(lower);
     if (isScheduleVraag && !isStralingstijdVraag && !intenties.includes("opnames")) {
       intenties.push("schedule");
@@ -1462,7 +1463,8 @@
       const sVal = matchTijd[2] ? parseFloat(matchTijd[2].replace(",", ".")) : 0;
       res.focusBegintijdSec = (mVal * 60) + sVal;
     } else {
-      const matchSec = tekst.match(/(?:tijd|begintijd|duurt|straal|belicht)?\s*(\d+(?:[.,]\d+)?)\s*(?:seconden?|sec\b|s\b)(?!\s*(?:schedule|sch))/i);
+      const tekstZonderSch = tekst.replace(/\b(?:schedule|sch)\s*(?:5s?|10s?|20|30|40s?|60|80s?|100|120|140|160|std|xs|xxs)\b/gi, " ");
+      const matchSec = tekstZonderSch.match(/(?:tijd|begintijd|duurt|straal|belicht)?\s*(\d+(?:[.,]\d+)?)\s*(?:seconden?|sec\b|s\b)(?!\s*(?:schedule|sch))/i);
       if (matchSec) {
         res.focusBegintijdSec = parseFloat(matchSec[1].replace(",", "."));
       }
